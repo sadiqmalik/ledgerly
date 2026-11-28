@@ -13,6 +13,7 @@ import { useBooks } from '../../hooks/BooksContext';
 import { useAuth } from '../../auth/AuthContext';
 import { canAccess } from '../../auth/roles';
 import { hasResource, forBook } from '../../auth/resources.mjs';
+import IconButton from '../common/IconButton';
 
 const stamp = iso => (iso ? new Date(iso).toLocaleString() : '');
 
@@ -128,8 +129,8 @@ function LocationsModal({ bookId, locations, canEdit, onClose, onChanged }) {
               <span className="min-w-0 truncate">{l.name}{l.place ? ` · ${l.place}` : ''} <span className="text-xs text-muted-foreground">({l.itemCount})</span></span>
               {canEdit && (
                 <span className="flex shrink-0 gap-2">
-                  <button type="button" className={`${btnSecondary} !px-2 !py-1`} onClick={() => { setEditId(l.id); setName(l.name); setPlace(l.place || ''); }}>Edit</button>
-                  <button type="button" className={`${btnDanger} !px-2 !py-1`} onClick={() => setPendingLoc(l)}>Delete</button>
+                  <IconButton icon="edit" label="Edit" onClick={() => { setEditId(l.id); setName(l.name); setPlace(l.place || ''); }} />
+                  <IconButton icon="delete" label="Delete" tone="danger" onClick={() => setPendingLoc(l)} />
                 </span>
               )}
             </li>
@@ -242,8 +243,8 @@ export default function ItemTracker() {
               <div className="mt-auto">
                 {canEdit && (
                   <span className="flex flex-wrap items-center justify-end gap-2 pt-3" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-                    <button type="button" className={`${btnSecondary} !px-2 !py-1 text-xs`} onClick={() => setEditing({ copy: i })}>Duplicate</button>
-                    {!i.sharedFrom && <button type="button" className={`${btnDanger} !px-2 !py-1 text-xs`} onClick={() => setPendingItem(i)}>Delete</button>}
+                    <IconButton icon="copy" label="Duplicate" onClick={() => setEditing({ copy: i })} />
+                    {!i.sharedFrom && <IconButton icon="delete" label="Delete" tone="danger" onClick={() => setPendingItem(i)} />}
                   </span>
                 )}
                 <StampFooter createdAt={i.createdAt} updatedAt={i.updatedAt} />

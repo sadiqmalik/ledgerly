@@ -7,6 +7,7 @@ import { btnSm, btnSmPrimary, btnSmDanger, Toggle } from '../settings/ui';
 import CategoryForm from './CategoryForm';
 import { EntryGrid } from './DateTile';
 import { whenText, stampText, HeaderLock, LockedChip, useNewestFirst } from './shared';
+import IconButton from '../common/IconButton';
 
 // One category (a person or a topic such as "Car"): its main note and all its dates and notes as a timeline.
 export default function CategoryPage({ base, nbId, category, canEdit, notebookLocked = false, notebookZone = null, onToggleLock, n, reload, onAdd, onEdit, onDuplicate, onToggleActive, onDeleteNote, onLock, upcoming }) {
@@ -52,9 +53,9 @@ export default function CategoryPage({ base, nbId, category, canEdit, notebookLo
             <div className="flex flex-wrap items-center gap-1.5">
               {open && <button type="button" className={btnSmPrimary} onClick={() => onAdd({ kind: 'date', categoryName: category.name })}>Add date</button>}
               {open && <button type="button" className={btnSm} onClick={() => onAdd({ kind: 'note', categoryName: category.name })}>Add note</button>}
-              {open && <button type="button" className={btnSm} onClick={() => setEditing(true)}>Edit category</button>}
+              {open && <IconButton icon="edit" label="Edit category" onClick={() => setEditing(true)} />}
               {!notebookLocked && <HeaderLock locked={!!category.locked} onToggle={() => onToggleLock(category)} />}
-              {open && <button type="button" className={btnSmDanger} onClick={() => setConfirm(true)}>Delete category</button>}
+              {open && <IconButton icon="delete" label="Delete category" tone="danger" onClick={() => setConfirm(true)} />}
             </div>
           )}
         </div>

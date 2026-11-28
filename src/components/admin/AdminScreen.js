@@ -18,6 +18,7 @@ import { StampFooter } from '../common/Stamp';
 import useHiddenLedgers from '../../hooks/useHiddenLedgers';
 import useHashQuery from '../../hooks/useHashQuery';
 import { groupSlug, resolveGroup } from '../../utils/groupSlug';
+import IconButton from '../common/IconButton';
 
 // Super administrators only. Roles: a super administrator can do everything in every ledger; for each ledger a user is
 // an Admin, Editor or Viewer, or has no access to it. Everything here is app-wide; the open ledger's own setup (funds,
@@ -542,17 +543,17 @@ function UserCard({ account: a, books, registers, codes = [], unlinkedCodes = []
 
       {mode === null && (
         <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
-          {!a.isSuperAdmin && <button type="button" className={btnSm} onClick={startAccess}>Edit ledgers</button>}
-          {!a.isSuperAdmin && <button type="button" className={btnSm} onClick={startLoans}>Edit loans</button>}
-          <button type="button" className={btnSm} onClick={startProfile}>Edit details</button>
-          <button type="button" className={btnSm} onClick={() => { setMode('password'); setLocalError(''); }}>Reset password</button>
+          {!a.isSuperAdmin && <IconButton icon="layers" label="Edit ledgers" hint="Choose which ledgers this admin can open." onClick={startAccess} />}
+          {!a.isSuperAdmin && <IconButton icon="wallet" label="Edit loans" hint="Choose which loans this admin can open." onClick={startLoans} />}
+          <IconButton icon="user" label="Edit details" hint="Change their name, username and email." onClick={startProfile} />
+          <IconButton icon="key" label="Reset password" onClick={() => { setMode('password'); setLocalError(''); }} />
           {!isMe && <button type="button" className={btnSm} disabled={busy} onClick={() => setTypeDialog(true)}>{a.isSuperAdmin ? 'Make normal admin' : 'Make super admin'}</button>}
           {!isMe && (
             <button type="button" className={btnSm} disabled={busy} onClick={toggleDisabled}>
               {a.disabled ? 'Enable' : 'Disable'}
             </button>
           )}
-          {!isMe && <button type="button" className={btnSmDanger} onClick={() => { setMode('delete'); setLocalError(''); }}>Delete admin</button>}
+          {!isMe && <IconButton icon="delete" label="Delete admin" tone="danger" onClick={() => { setMode('delete'); setLocalError(''); }} />}
         </div>
       )}
 
@@ -705,8 +706,8 @@ function LedgersPanel() {
             </div>
             <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
               <button type="button" className={btnSm} onClick={() => { selectBook(b.id); window.location.hash = '#/'; }}>Open</button>
-              <button type="button" className={btnSm} onClick={() => setEditing(b)}>Edit</button>
-              <button type="button" className={btnSmDanger} onClick={() => setDeleting(b)}>Delete</button>
+              <IconButton icon="edit" label="Edit" onClick={() => setEditing(b)} />
+              <IconButton icon="delete" label="Delete" tone="danger" onClick={() => setDeleting(b)} />
             </div>
             <StampFooter className="!mt-0" createdAt={b.createdAt} updatedAt={b.updatedAt} />
           </li>

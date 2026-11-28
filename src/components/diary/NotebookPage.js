@@ -16,6 +16,7 @@ import { StampFooter } from '../common/Stamp';
 import SharedBadge, { PrivateBadge } from '../common/SharedBadge';
 import { whenText, CalendarIcon, stampText, HeaderLock, LockedChip, LockIcon } from './shared';
 import usePageName from '../../utils/pageNames';
+import IconButton from '../common/IconButton';
 
 // The Notebook (internally called diary) is private: only a super administrator opens it and each sees only their own notes (the server enforces
 // this; the page is hidden from everyone else). Two views: Categories (a person or topic with its dates and notes) and
@@ -165,9 +166,9 @@ export default function NotebookPage({ nbId, catId, notebook, reloadNotebooks })
             <div className="flex flex-wrap items-center gap-1.5">
               {!notebook.locked && <button type="button" className={btnSm} onClick={() => setCreatingCategory(true)}>New category</button>}
               {!notebook.locked && <button type="button" className={btnSmPrimary} onClick={() => addTo({})}>New entry</button>}
-              {!notebook.locked && <button type="button" className={btnSm} onClick={() => setEditingNotebook(true)}>Edit notebook</button>}
+              {!notebook.locked && <IconButton icon="edit" label="Edit notebook" onClick={() => setEditingNotebook(true)} />}
               <HeaderLock locked={!!notebook.locked} onToggle={toggleNotebookLock} />
-              {notebook.canDelete && !notebook.locked && <button type="button" className={btnSmDanger} onClick={() => setDeletingNotebook(true)}>Delete notebook</button>}
+              {notebook.canDelete && !notebook.locked && <IconButton icon="delete" label="Delete notebook" tone="danger" onClick={() => setDeletingNotebook(true)} />}
             </div>
           )}
         </div>

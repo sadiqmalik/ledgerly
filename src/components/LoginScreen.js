@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 
 function LoginScreen({ notice }) {
   const { signIn, signInWithCode } = useAuth();
-  const [mode, setMode] = useState('code');
+  const [mode, setMode] = useState('password');
   const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -86,7 +86,7 @@ function LoginScreen({ notice }) {
           className="btn btn-link login-switch"
           onClick={() => { setMode(mode === 'code' ? 'password' : 'code'); setError(''); }}
         >
-          {mode === 'code' ? 'Sign in with username or email' : 'Use an access code instead'}
+          {mode === 'code' ? 'Sign in with username and password' : 'Use an access code instead'}
         </button>
       </form>
     </div>

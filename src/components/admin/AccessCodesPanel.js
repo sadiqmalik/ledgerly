@@ -11,6 +11,7 @@ import Modal from '../common/Modal';
 import { StampFooter } from '../common/Stamp';
 import ConfirmDialog from '../common/ConfirmDialog';
 import PromptDialog from '../common/PromptDialog';
+import IconButton from '../common/IconButton';
 
 const ownOnly = (own, ids) => Object.fromEntries(ids.filter(id => Array.isArray(own[id])).map(id => [id, own[id]]));
 const union = (ids, own, pagesOf) => CODE_RESOURCES.filter(k => ids.some(id => (own[id] ?? pagesOf(id)).includes(k)));
@@ -256,15 +257,15 @@ export default function AccessCodesPanel({ intent, onIntentDone, onBack, scoped 
               ))}
             </dl>
             <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
-              {!c.revokedAt && <button type="button" className={btnSm} onClick={() => { fromAdmin.current = false; setError(''); setEditing({ id: c.id, name: c.name, resources: c.resources || [], bookIds: c.bookIds, own: c.bookResources || {}, rules: c.notebookRules || {}, accountId: scoped ? me.id : (c.accountId || ''), touched: false }); }}>Edit</button>}
-              {!c.revokedAt && <button type="button" className={btnSm} onClick={() => reset(c)}>Reset code</button>}
+              {!c.revokedAt && <IconButton icon="edit" label="Edit access code" hint="Change its name, ledgers and pages." onClick={() => { fromAdmin.current = false; setError(''); setEditing({ id: c.id, name: c.name, resources: c.resources || [], bookIds: c.bookIds, own: c.bookResources || {}, rules: c.notebookRules || {}, accountId: scoped ? me.id : (c.accountId || ''), touched: false }); }} />}
+              {!c.revokedAt && <IconButton icon="reset" label="Reset code" onClick={() => reset(c)} />}
               {!scoped && !c.revokedAt && (
                 <button type="button" className={btnSm} disabled={!c.revealable || revealingId === c.id} title={c.revealable ? undefined : 'Reset this code once to make it viewable'} onClick={() => reveal(c)}>
                   {revealingId === c.id ? 'Loading…' : 'Show code'}
                 </button>
               )}
-              {!c.revokedAt && <button type="button" className={btnSmDanger} onClick={() => revoke(c)}>Revoke</button>}
-              {c.revokedAt && <button type="button" className={btnSmPrimary} onClick={() => restore(c)}>Restore</button>}
+              {!c.revokedAt && <IconButton icon="ban" label="Revoke" tone="danger" onClick={() => revoke(c)} />}
+              {c.revokedAt && <IconButton icon="undo" label="Restore" onClick={() => restore(c)} />}
               <button type="button" className={btnSmDanger} disabled={deletingId === c.id} onClick={() => setDialog({ kind: 'delete', code: c })}>
                 {deletingId === c.id ? 'Deleting…' : 'Delete'}
               </button>

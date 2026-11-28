@@ -14,6 +14,7 @@ import { inputCls, btnPrimary, btnSecondary, btnDanger, Field } from '../setting
 import Select from '../common/Select';
 import FilePicker from '../common/FilePicker';
 import { StampFooter } from '../common/Stamp';
+import IconButton from '../common/IconButton';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -242,8 +243,8 @@ export default function Documents() {
                 {fileLink(d) && <div className="min-w-0 max-w-full text-xs">{fileLink(d)}</div>}
                 {canEdit && (
                   <span className="ml-auto flex items-center gap-2">
-                    <button type="button" className={`${btnSecondary} !px-2 !py-1 text-xs`} onClick={() => setEditing({ copy: d })}>Duplicate</button>
-                    <button type="button" className={`${btnDanger} !px-2 !py-1 text-xs`} onClick={() => setPendingDelete(d)}>Delete</button>
+                    <IconButton icon="copy" label="Duplicate" onClick={() => setEditing({ copy: d })} />
+                    <IconButton icon="delete" label="Delete" tone="danger" onClick={() => setPendingDelete(d)} />
                   </span>
                 )}
               </div>

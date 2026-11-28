@@ -11,6 +11,7 @@ import EntryDialog from './EntryDialog';
 import RegisterDialog from './RegisterDialog';
 import { RoleBadge, Tile, canEdit, canAdmin } from './shared';
 import { notifyLoansChanged } from './useLoanRegisters';
+import IconButton from '../common/IconButton';
 
 const NONE = '__none__';
 const KIND_LABEL = { taken: 'Taken', returned: 'Returned' };
@@ -172,11 +173,11 @@ export default function RegisterPage({ registerId }) {
             {admin && (
               <div className="flex flex-wrap gap-2">
                 {settled
-                  ? <button type="button" className={btnSecondary} onClick={() => setSettled(false)} disabled={busy}>Reopen loan</button>
+                  ? <IconButton icon="undo" label="Reopen loan" onClick={() => setSettled(false)} disabled={busy} />
                   : <button type="button" className={btnSecondary} disabled={!hasEntries || tot.balance !== 0} aria-describedby="loan-settle-hint"
                       onClick={() => { setActionError(''); setConfirm({ type: 'settle' }); }}>Mark as settled</button>}
-                <button type="button" className={btnSecondary} onClick={() => setEditReg(true)}>Edit loan</button>
-                <button type="button" className={btnSecondary} onClick={() => setDupReg(true)}>Duplicate loan</button>
+                <IconButton icon="edit" label="Edit loan" onClick={() => setEditReg(true)} />
+                <IconButton icon="copy" label="Duplicate loan" onClick={() => setDupReg(true)} />
                 <button type="button" className={btnDanger} disabled={hasEntries} aria-describedby={hasEntries ? 'loan-settle-hint' : undefined}
                   onClick={() => { setActionError(''); setConfirm({ type: 'register' }); }}>Delete loan</button>
               </div>

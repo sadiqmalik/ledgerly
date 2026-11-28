@@ -3,6 +3,7 @@ import React from 'react';
 import { btnSecondary, btnDanger } from '../settings/ui';
 import { RichText } from './RichText';
 import { pill, colorEdge, CalendarIcon, stampText, spanText, LockIcon, EntryMarks, useAppZone } from './shared';
+import IconButton from '../common/IconButton';
 
 // One entry as a boxed card (the same style as the loan and project cards). The card opens the editor.
 export default function NoteCard({ note: n, canEdit, onEdit, onDuplicate, onToggleActive, onDelete, onLock, hideCategory = false, countdown = null, soon = false }) {
@@ -33,9 +34,9 @@ export default function NoteCard({ note: n, canEdit, onEdit, onDuplicate, onTogg
       <div className="flex flex-wrap items-center gap-2 pt-2">
         {canEdit && !n.effectiveLocked && (
           <span className="ml-auto flex items-center gap-2" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-            <button type="button" className={`${btnSecondary} !px-2 !py-1 text-xs`} onClick={() => onDuplicate(n)}>Duplicate</button>
+            <IconButton icon="copy" label="Duplicate" onClick={() => onDuplicate(n)} />
             <button type="button" className={`${btnSecondary} !px-2 !py-1 text-xs`} onClick={() => onToggleActive(n)}>{n.active ? 'Disable' : 'Enable'}</button>
-            <button type="button" className={`${btnDanger} !px-2 !py-1 text-xs`} onClick={() => onDelete(n)}>Delete</button>
+            <IconButton icon="delete" label="Delete" tone="danger" onClick={() => onDelete(n)} />
           </span>
         )}
       </div>

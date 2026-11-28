@@ -23,6 +23,7 @@ import ProjectForm from './ProjectForm';
 import EntryForm from './EntryForm';
 import { kindBadge, dateRange, BudgetBar, labelOf } from './shared';
 import Select from '../common/Select';
+import IconButton from '../common/IconButton';
 
 const Status = ({ e }) => (
   <>
@@ -214,10 +215,10 @@ export default function ProjectDetail({ id }) {
           {canEdit && !closed && <button type="button" className={btnPrimary} onClick={() => setEntryDlg({ entry: null })}>Add entry</button>}
           <a href={`#/ledger?project=${encodeURIComponent(project.id)}&year=all`} className={btnSecondary}>View in Ledger</a>
         {canEdit && (<>
-            <button type="button" className={btnSecondary} onClick={() => setEditing(true)}>Edit</button>
-            <button type="button" className={btnSecondary} onClick={() => setDuplicating(true)}>Duplicate</button>
+            <IconButton icon="edit" label="Edit" onClick={() => setEditing(true)} />
+            <IconButton icon="copy" label="Duplicate" onClick={() => setDuplicating(true)} />
             <button type="button" className={btnSecondary} onClick={toggleClosed}>{closed ? 'Reopen' : 'Close'}</button>
-            {t0srv.count === 0 && <button type="button" className={btnDanger} onClick={del}>Delete</button>}
+            {t0srv.count === 0 && <IconButton icon="delete" label="Delete" tone="danger" onClick={del} />}
         </>)}
         </div>
       </div>

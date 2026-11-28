@@ -11,6 +11,7 @@ import CurrencyLabel from '../common/CurrencyLabel';
 import Select from '../common/Select';
 import { hasResource } from '../../auth/resources.mjs';
 import useLoanRegisters from '../loans/useLoanRegisters';
+import IconButton from '../common/IconButton';
 
 // Compact danger button for the small cards in the Members grid.
 const btnSmDanger = 'rounded-md border border-negative px-2 py-1 text-xs font-medium text-negative hover:bg-muted disabled:opacity-50';
@@ -105,7 +106,7 @@ export function Members({ bookId, selfId }) {
                   title={self ? 'You cannot change your own role' : undefined} onChange={e => setRoleOf(m.accountId, e.target.value)}>
                   <option value="viewer">viewer</option><option value="editor">editor</option><option value="admin">admin</option>
                 </Select>
-                <button type="button" className={btnSmDanger} disabled={self} onClick={() => remove(m)}>Remove</button>
+                <IconButton icon="delete" label="Remove" tone="danger" onClick={() => remove(m)} disabled={self} />
               </div>
             </li>
           );
