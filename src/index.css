@@ -85,3 +85,8 @@ select:disabled, input:disabled { opacity: 0.6; cursor: default; }
   [role="dialog"] { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
   .btn { padding: 0.55rem 0.95rem; }
 }
+
+/* Name pickers are search fields, which password managers (iCloud Passwords, also in Chrome) do not fill; hide the
+   browser's own clear button on them so they look like the other boxes. */
+.no-search-clear::-webkit-search-cancel-button,
+.no-search-clear::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }

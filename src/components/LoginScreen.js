@@ -39,6 +39,7 @@ function LoginScreen({ notice }) {
             <label htmlFor="login-code">Access code</label>
             <input
               id="login-code"
+              name="access-code"
               type="password"
               autoComplete="off"
               autoCapitalize="characters"
@@ -55,6 +56,7 @@ function LoginScreen({ notice }) {
           <label htmlFor="login-email">Username or email</label>
           <input
             id="login-email"
+            name="username"
             type="text"
             autoComplete="username"
             autoCapitalize="none"
@@ -69,6 +71,7 @@ function LoginScreen({ notice }) {
           <label htmlFor="login-password">Password</label>
           <input
             id="login-password"
+            name="password"
             type="password"
             autoComplete="current-password"
             value={password}

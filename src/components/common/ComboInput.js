@@ -42,7 +42,7 @@ export default function ComboInput({ value, onChange, items, id, disabled, place
   return (
     <div ref={root} className="relative min-w-0" onBlur={onBlur} onClick={e => e.preventDefault() /* inside a <label>: do not forward the click to the input and reopen the list */}>
       <div className="relative">
-        <input id={id} className={inputClassName} role="combobox" aria-expanded={open} aria-autocomplete="list" value={value} disabled={disabled} autoComplete="off"
+        <input id={id} type="search" name={`${id || 'combo'}-search`} className={`${inputClassName} no-search-clear`} role="combobox" aria-expanded={open} aria-autocomplete="list" value={value} disabled={disabled} autoComplete="off"
           placeholder={placeholder} style={{ paddingRight: '2rem', width: '100%' }} onKeyDown={onKeyDown}
           onChange={e => { onChange(e.target.value); setOpen(true); setHi(0); }} onFocus={() => setOpen(true)} />
         {!disabled && <button type="button" tabIndex={-1} aria-label="Show options" onMouseDown={e => e.preventDefault()}
