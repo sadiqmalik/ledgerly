@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../services/dataAPI';
 
-// Shared classes, all driven by the colour tokens in src/styles/tokens.css.
+// Shared classes, all driven by the colour tokens in src/styles/tokens.css. On phones the buttons grow to a
+// comfortable touch size (max-sm:).
 export const inputCls =
   'mt-1 block w-full min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent';
 export const btnPrimary =
-  'rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-foreground disabled:opacity-50';
+  'rounded-md bg-accent px-3 py-2 max-sm:py-2.5 text-sm font-medium text-accent-foreground disabled:opacity-50';
 export const btnSecondary =
-  'rounded-md border border-border bg-card px-3 py-2 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50';
+  'rounded-md border border-border bg-card px-3 py-2 max-sm:py-2.5 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-50';
 export const btnDanger =
-  'rounded-md border border-negative px-3 py-2 text-sm font-medium text-negative hover:bg-muted disabled:opacity-50';
+  'rounded-md border border-negative px-3 py-2 max-sm:py-2.5 text-sm font-medium text-negative hover:bg-muted disabled:opacity-50';
 export const btnSm =
-  'rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50';
+  'rounded-md border border-border bg-card px-2.5 py-1 text-xs font-medium max-sm:px-3 max-sm:py-2 max-sm:text-sm text-foreground hover:bg-muted disabled:opacity-50';
 export const btnSmPrimary =
-  'rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-foreground disabled:opacity-50';
+  'rounded-md bg-accent px-2.5 py-1 text-xs font-medium max-sm:px-3 max-sm:py-2 max-sm:text-sm text-accent-foreground disabled:opacity-50';
 export const btnSmDanger =
-  'rounded-md border border-negative px-2.5 py-1 text-xs font-medium text-negative hover:bg-muted disabled:opacity-50';
+  'rounded-md border border-negative px-2.5 py-1 text-xs font-medium max-sm:px-3 max-sm:py-2 max-sm:text-sm text-negative hover:bg-muted disabled:opacity-50';
 
 export function errorText(err) {
   return err?.response?.data?.error || err?.message || 'Something went wrong';

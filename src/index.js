@@ -8,6 +8,7 @@ import { AuthProvider } from './auth/AuthContext';
 import AuthGate from './auth/AuthGate';
 import { CurrencyProvider } from './hooks/CurrencyContext';
 import { initTheme, initPalette } from './theme';
+import { startNoAutofill } from './utils/noAutofill';
 
 initTheme();
 initPalette();
@@ -46,3 +47,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </AuthProvider>
   </React.StrictMode>
 );
+
+// Text boxes never offer saved logins (see utils/noAutofill.js).
+startNoAutofill();

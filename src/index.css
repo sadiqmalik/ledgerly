@@ -68,3 +68,20 @@ select:disabled, input:disabled { opacity: 0.6; cursor: default; }
 .nav-tree-group > li { padding-top: 0.125rem; padding-bottom: 0.125rem; }
 .nav-tree-group > li::before { height: 1.25rem; }
 .nav-tree-group > li:not(:last-child)::after { top: 1.25rem; }
+
+/* Phones. The Save / Cancel row of a dialog form stays pinned at the bottom of the sheet while you scroll or type, and
+   leaves room for the iPhone home bar. Any dialog whose form ends with a row holding its submit button gets this, so
+   new dialogs need nothing extra. Buttons also keep a comfortable touch size. */
+@media (max-width: 639px) {
+  [role="dialog"] form > div:last-child:has(button[type="submit"]) {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    margin: 0.75rem -1rem 0;
+    padding: 0.5rem 1rem;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+  [role="dialog"] { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .btn { padding: 0.55rem 0.95rem; }
+}

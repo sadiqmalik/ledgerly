@@ -18,7 +18,7 @@ const PATHS = {
   wallet: <><path d="M3 7a2 2 0 0 1 2-2h13v4" /><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z" /><circle cx="16" cy="14.5" r="1" /></>,
 };
 
-const base = 'inline-flex items-center justify-center rounded-md border-0 bg-transparent p-1.5 text-muted-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+const base = 'inline-flex items-center justify-center rounded-md border-0 bg-transparent p-1.5 max-sm:p-2 text-muted-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 // What each action does, in one line, for the hover card (a `hint` prop replaces it).
 const HINTS = {
@@ -33,16 +33,17 @@ const HINTS = {
 };
 
 export default function IconButton({ icon, label, hint, onClick, tone = 'default', disabled = false, className = '' }) {
-  // Hovering or focusing the icon opens a small card with the action name and a line of detail (like the ledger's
+  // Hovering the icon, or reaching it with the keyboard, opens a small card (it closes when the mouse leaves, even
+  // after a click, so two cards never overlap) with the action name and a line of detail (like the ledger's
   // shared badge); the label is also the accessible name.
   const detail = hint === undefined ? HINTS[icon] : hint;
   return (
     <span className="group relative inline-flex">
       <button type="button" onClick={onClick} disabled={disabled} aria-label={detail ? `${label}. ${detail}` : label}
-        className={`${base} ${tone === 'danger' ? 'hover:text-negative' : 'hover:text-foreground'} ${className}`}>
+        className={`peer ${base} ${tone === 'danger' ? 'hover:text-negative' : 'hover:text-foreground'} ${className}`}>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[icon]}</svg>
       </button>
-      <span role="tooltip" className="pointer-events-none invisible absolute bottom-full right-0 z-50 mb-1.5 w-60 rounded-lg border border-border bg-card p-3 text-left text-xs font-normal normal-case text-foreground opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+      <span role="tooltip" className="pointer-events-none invisible absolute bottom-full right-0 z-50 mb-1.5 w-60 rounded-lg border border-border bg-card p-3 text-left text-xs font-normal normal-case text-foreground opacity-0 shadow-lg transition-opacity peer-hover:visible peer-hover:opacity-100 peer-focus-visible:visible peer-focus-visible:opacity-100">
         <span className={`block text-sm font-semibold ${tone === 'danger' ? 'text-negative' : ''}`}>{label}</span>
         {detail && <span className="mt-1 block text-muted-foreground">{detail}</span>}
       </span>
