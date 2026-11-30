@@ -9,6 +9,7 @@ import AuthGate from './auth/AuthGate';
 import { CurrencyProvider } from './hooks/CurrencyContext';
 import { initTheme, initPalette } from './theme';
 import { startNoAutofill } from './utils/noAutofill';
+import { startDateHints } from './utils/dateHints';
 
 initTheme();
 initPalette();
@@ -50,3 +51,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 
 // Text boxes never offer saved logins (see utils/noAutofill.js).
 startNoAutofill();
+
+// Empty date boxes show their pattern lightly (see utils/dateHints.js).
+startDateHints();

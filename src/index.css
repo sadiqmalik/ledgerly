@@ -90,3 +90,7 @@ select:disabled, input:disabled { opacity: 0.6; cursor: default; }
    browser's own clear button on them so they look like the other boxes. */
 .no-search-clear::-webkit-search-cancel-button,
 .no-search-clear::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+
+/* Empty date, time and month boxes show their pattern (yyyy-mm-dd) lightly; see utils/dateHints.js. */
+input[data-empty="true"] { color: color-mix(in srgb, var(--muted-foreground) 65%, transparent); }
+input[data-empty="true"]::-webkit-datetime-edit { color: color-mix(in srgb, var(--muted-foreground) 65%, transparent); }
