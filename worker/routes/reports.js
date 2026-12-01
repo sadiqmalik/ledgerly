@@ -189,6 +189,7 @@ const registerReportRoutes = (app, { repo }) => {
       if (/UNIQUE|PRIMARY/i.test(String(error && (error.message || error)))) throw new AppError('Year already closed', 409);
       throw error;
     }
+    await repo.authStore.log.record(c.get('account'), 'close-year', `book:${b}`, { name: (await repo.books.get(b))?.name || b, year });
     return c.json({ year, snapshot: balances }, 201);
   });
 
@@ -198,6 +199,7 @@ const registerReportRoutes = (app, { repo }) => {
     const year = yearParam(c);
     if (!(await R.yearClose(b, year))) throw notFound('Closed year');
     await L.batch([R.deleteYearCloseStmt(b, year)]);
+    await repo.authStore.log.record(c.get('account'), 'reopen-year', `book:${b}`, { name: (await repo.books.get(b))?.name || b, year });
     return c.json({ success: true, year });
   });
 

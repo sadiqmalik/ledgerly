@@ -94,3 +94,13 @@ select:disabled, input:disabled { opacity: 0.6; cursor: default; }
 /* Empty date, time and month boxes show their pattern (yyyy-mm-dd) lightly; see utils/dateHints.js. */
 input[data-empty="true"] { color: color-mix(in srgb, var(--muted-foreground) 65%, transparent); }
 input[data-empty="true"]::-webkit-datetime-edit { color: color-mix(in srgb, var(--muted-foreground) 65%, transparent); }
+
+/* Phones: text boxes use 16px text so iPhones do not zoom the page in when one is tapped (which made dialogs look broken),
+   and date and time boxes on iPhones keep to the width of their column instead of pushing the dialog wider. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+}
+@supports (-webkit-touch-callout: none) {
+  input[type="date"], input[type="datetime-local"], input[type="time"], input[type="month"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+  input::-webkit-date-and-time-value { text-align: left; }
+}

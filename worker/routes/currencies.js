@@ -10,6 +10,7 @@ const updateSchema = z.object({ name: name.optional(), alias: alias.optional(), 
 
 const registerCurrencyRoutes = (app, { repo }) => {
   const R = repo.currencies;
+  const audit = (c, action, code, detail = {}) => repo.authStore.log.record(c.get('account'), action, `currency:${code}`, { name: code, ...detail });
   const superAdmin = c => { if (!c.get('account').isSuperAdmin) throw new ForbiddenError('Only a super administrator can do this'); };
   const codeOf = c => String(c.req.param('code') || '').trim().toUpperCase();
   const load = async c => {
@@ -25,6 +26,7 @@ const registerCurrencyRoutes = (app, { repo }) => {
     const data = parse(createSchema, c.get('body'));
     if (await R.get(data.code)) throw new AppError(`Currency ${data.code} already exists`, 409);
     await R.create({ code: data.code, name: data.name, alias: data.alias || null }, new Date().toISOString());
+    await audit(c, 'create-currency', data.code, { title: data.name });
     return c.json(await R.get(data.code), 201);
   });
 
@@ -36,7 +38,10 @@ const registerCurrencyRoutes = (app, { repo }) => {
     if (data.name !== undefined) cols.name = data.name;
     if (data.alias !== undefined) cols.alias = data.alias || null;
     if (data.active !== undefined) cols.active = data.active ? 1 : 0;
-    if (Object.keys(cols).length) await R.update(row.code, cols, new Date().toISOString());
+    if (Object.keys(cols).length) {
+      await R.update(row.code, cols, new Date().toISOString());
+      await audit(c, 'update-currency', row.code, { fields: Object.keys(cols), ...(cols.active !== undefined ? { active: Boolean(cols.active) } : {}) });
+    }
     return c.json(await R.get(row.code));
   });
 
@@ -49,6 +54,7 @@ const registerCurrencyRoutes = (app, { repo }) => {
       throw new AppError(`Cannot delete ${row.code}: it is used by ${parts.join(', ')}`, 409, { usage });
     }
     await R.remove(row.code);
+    await audit(c, 'delete-currency', row.code);
     return c.json({ success: true });
   });
 };

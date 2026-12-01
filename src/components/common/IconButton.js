@@ -15,6 +15,7 @@ const PATHS = {
   unlock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></>,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   layers: <><path d="m12 3 9 5-9 5-9-5 9-5z" /><path d="m3 13 9 5 9-5" /><path d="m3 17.5 9 5 9-5" /></>,
+  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   wallet: <><path d="M3 7a2 2 0 0 1 2-2h13v4" /><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z" /><circle cx="16" cy="14.5" r="1" /></>,
 };
 
@@ -30,6 +31,7 @@ const HINTS = {
   ban: 'Switch it off. Active sessions end at once.',
   check: 'Switch it back on.',
   unlock: 'Unlock it so it can be changed again.',
+  eye: 'Show the code again. Written to the activity history.',
 };
 
 export default function IconButton({ icon, label, hint, onClick, tone = 'default', disabled = false, className = '' }) {

@@ -260,9 +260,7 @@ export default function AccessCodesPanel({ intent, onIntentDone, onBack, scoped 
               {!c.revokedAt && <IconButton icon="edit" label="Edit access code" hint="Change its name, ledgers and pages." onClick={() => { fromAdmin.current = false; setError(''); setEditing({ id: c.id, name: c.name, resources: c.resources || [], bookIds: c.bookIds, own: c.bookResources || {}, rules: c.notebookRules || {}, accountId: scoped ? me.id : (c.accountId || ''), touched: false }); }} />}
               {!c.revokedAt && <IconButton icon="reset" label="Reset code" onClick={() => reset(c)} />}
               {!scoped && !c.revokedAt && (
-                <button type="button" className={btnSm} disabled={!c.revealable || revealingId === c.id} title={c.revealable ? undefined : 'Reset this code once to make it viewable'} onClick={() => reveal(c)}>
-                  {revealingId === c.id ? 'Loading…' : 'Show code'}
-                </button>
+                <IconButton icon="eye" label="Show code" hint={c.revealable ? undefined : 'Reset this code once to make it viewable.'} disabled={!c.revealable || revealingId === c.id} onClick={() => reveal(c)} />
               )}
               {!c.revokedAt && <IconButton icon="ban" label="Revoke" tone="danger" onClick={() => revoke(c)} />}
               {c.revokedAt && <IconButton icon="undo" label="Restore" onClick={() => restore(c)} />}
@@ -276,15 +274,15 @@ export default function AccessCodesPanel({ intent, onIntentDone, onBack, scoped 
         {codes.length === 0 && <li className="text-sm text-muted-foreground">No access codes yet.</li>}
       </ul>
       {shown && (
-        <Modal title={`Access code for "${shown.name}"`} onClose={closeShown}>
-          <div className="space-y-3">
-            <div className="alert alert-success" role="status">
+        <Modal title={`Access code for "${shown.name}"`} onClose={closeShown} small>
+          <div className="flex flex-col gap-3 text-sm">
+            <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-center" role="status">
               <strong style={{ fontFamily: 'monospace', userSelect: 'all', wordBreak: 'break-all' }}>{shown.code}</strong>
             </div>
-            <p className="text-xs text-muted-foreground">Shown to super administrators and written to the audit log.</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={btnPrimary} onClick={copyShown}>{copied ? 'Copied' : 'Copy'}</button>
-              <button type="button" className={btnSecondary} onClick={closeShown}>Close</button>
+            <p className="text-xs text-muted-foreground">Written to the activity history.</p>
+            <div className="flex justify-end gap-2">
+              <button type="button" className={btnSm} onClick={closeShown}>Close</button>
+              <button type="button" className={btnSmPrimary} onClick={copyShown}>{copied ? 'Copied' : 'Copy'}</button>
             </div>
           </div>
         </Modal>

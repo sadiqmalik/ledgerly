@@ -264,7 +264,7 @@ const createAccessCodeService = (store, { codeKey = '' } = {}) => {
         throw error;
       }
       await store.log.insert({
-        actor: { id: actor.id, email: actor.email }, action: 'create-access-code', target: `code:${saved.id}`,
+        actor, action: 'create-access-code', target: `code:${saved.id}`,
         detail: { name: data.name, bookIds, resources, custom: Boolean(custom) }, at: now
       });
       return { ...toView(saved), code };
@@ -279,7 +279,7 @@ const createAccessCodeService = (store, { codeKey = '' } = {}) => {
       const text = code.codeSecret && codeKey ? await open(codeKey, code.codeSecret) : null;
       if (!text) throw new NotFoundError('This code cannot be shown. Reset it once to make it viewable.');
       await store.log.insert({
-        actor: { id: actor.id, email: actor.email }, action: 'reveal-access-code', target: `code:${code.id}`,
+        actor, action: 'reveal-access-code', target: `code:${code.id}`,
         detail: { name: code.name }, at: new Date().toISOString()
       });
       return text;
@@ -308,7 +308,7 @@ const createAccessCodeService = (store, { codeKey = '' } = {}) => {
       if (!changed) throw new ConflictError('A revoked access code cannot be reset. Create a new one.');
       const now = new Date().toISOString();
       await store.log.insert({
-        actor: { id: actor.id, email: actor.email }, action: 'reset-access-code', target: `code:${existing.id}`,
+        actor, action: 'reset-access-code', target: `code:${existing.id}`,
         detail: { name: existing.name, custom: Boolean(custom) }, at: now
       });
       return { ...toView(await store.accessCodes.findById(existing.id)), code };
@@ -336,7 +336,7 @@ const createAccessCodeService = (store, { codeKey = '' } = {}) => {
       await store.accessCodes.setResources(existing.id, resources, bookResources, bookIds, data.notebookRules === undefined ? undefined : cleanNotebookRules(data.notebookRules, bookIds));
       if (accountId !== (existing.accountId ?? null)) await store.accessCodes.setOwner(existing.id, accountId);
       await store.log.insert({
-        actor: { id: actor.id, email: actor.email }, action: 'code-resources', target: `code:${existing.id}`,
+        actor, action: 'code-resources', target: `code:${existing.id}`,
         detail: { name: existing.name, resources, bookIds, bookResources: data.bookResources ?? null }, at: new Date().toISOString()
       });
       return toView(await store.accessCodes.findById(existing.id));
@@ -351,7 +351,7 @@ const createAccessCodeService = (store, { codeKey = '' } = {}) => {
       await store.accessCodes.revoke(code.id, now);
       await store.sessions.deleteByAccessCode(code.id);
       await store.log.insert({
-        actor: { id: actor.id, email: actor.email }, action: 'revoke-access-code', target: `code:${code.id}`,
+        actor, action: 'revoke-access-code', target: `code:${code.id}`,
         detail: { name: code.name }, at: now
       });
       return toView(await store.accessCodes.findById(code.id));
@@ -365,7 +365,7 @@ const createAccessCodeService = (store, { codeKey = '' } = {}) => {
       if (!code.revokedAt) throw new ConflictError('This access code is not revoked');
       await store.accessCodes.restore(code.id);
       await store.log.insert({
-        actor: { id: actor.id, email: actor.email }, action: 'restore-access-code', target: `code:${code.id}`,
+        actor, action: 'restore-access-code', target: `code:${code.id}`,
         detail: { name: code.name }, at: new Date().toISOString()
       });
       return toView(await store.accessCodes.findById(code.id));
@@ -378,7 +378,7 @@ const createAccessCodeService = (store, { codeKey = '' } = {}) => {
       assertOwns(actor, code);
       if (!(await store.accessCodes.remove(code.id))) throw new NotFoundError('Access code not found');
       await store.log.insert({
-        actor: { id: actor.id, email: actor.email }, action: 'delete-access-code', target: `code:${code.id}`,
+        actor, action: 'delete-access-code', target: `code:${code.id}`,
         detail: { name: code.name, ...scopeDetail(code), revoked: Boolean(code.revokedAt) }, at: new Date().toISOString()
       });
       return { id: code.id };

@@ -102,6 +102,48 @@ const toAccessCode = row => ({
   lastUsedAt: row.last_used_at ?? null
 });
 
+const parseJson = (text, fallback) => { try { return JSON.parse(text); } catch { return fallback; } };
+const signInRow = row => ({
+  id: row.id,
+  at: row.at,
+  event: row.event,
+  method: row.method,
+  accountId: row.account_id ?? null,
+  login: row.login ?? null,
+  name: row.name ?? null,
+  accessCodeId: row.access_code_id ?? null,
+  ip: row.ip ?? null,
+  country: row.country ?? null,
+  userAgent: row.user_agent ?? null
+});
+const logRow = row => ({
+  id: row.id,
+  actor: parseJson(row.actor, {}),
+  action: row.action,
+  target: row.target,
+  detail: parseJson(row.detail, {}),
+  at: row.at
+});
+
+const whereOf = (where, args) => ({ where: where.length ? `WHERE ${where.join(' AND ')}` : '', args });
+const signInFilter = ({ accountId, accessCodeId, events, before } = {}) => {
+  const where = [];
+  const args = [];
+  if (accountId) { where.push('account_id = ?'); args.push(String(accountId)); }
+  if (accessCodeId) { where.push('access_code_id = ?'); args.push(String(accessCodeId)); }
+  if (Array.isArray(events) && events.length > 0) { where.push(`event IN (${events.map(() => '?').join(', ')})`); args.push(...events); }
+  if (before) { where.push('at < ?'); args.push(String(before)); }
+  return whereOf(where, args);
+};
+const logFilter = ({ actorId, actions, before } = {}) => {
+  const where = [];
+  const args = [];
+  if (Array.isArray(actions) && actions.length > 0) { where.push(`action IN (${actions.map(() => '?').join(', ')})`); args.push(...actions); }
+  if (actorId) { where.push("CAST(json_extract(actor, '$.id') AS TEXT) = ?"); args.push(String(actorId)); }
+  if (before) { where.push('at < ?'); args.push(String(before)); }
+  return whereOf(where, args);
+};
+
 const createD1AuthStore = db => {
   const prep = (sql, ...args) => db.prepare(sql).bind(...args.map(bindable));
   const rows = async (sql, ...args) => (await prep(sql, ...args).all()).results || [];
@@ -116,6 +158,9 @@ const createD1AuthStore = db => {
       const result = await prep('DELETE FROM sessions WHERE expires_at < ? OR absolute_expires_at < ?', at, at).run();
       const old = new Date(new Date(at).getTime() - 24 * 60 * 60 * 1000).toISOString();
       await prep('DELETE FROM access_code_attempts WHERE window_started < ? AND (locked_until IS NULL OR locked_until < ?)', old, old).run();
+      // Sign-in history is kept for a year.
+      const yearAgo = new Date(new Date(at).getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
+      await prep('DELETE FROM sign_in_log WHERE at < ?', yearAgo).run();
       return (result.meta && result.meta.changes) || 0;
     },
 
@@ -392,26 +437,120 @@ const createD1AuthStore = db => {
       }
     },
 
+    // Sign-in history: sign-ins, failed or locked attempts and sign-outs. Never a password or a code.
+    signIns: {
+      async insert({ at, event, method, accountId = null, login = null, name = null, accessCodeId = null, ip = null, country = null, userAgent = null }) {
+        const id = newId();
+        await prep(
+          `INSERT INTO sign_in_log (id, at, event, method, account_id, login, name, access_code_id, ip, country, user_agent)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          id, iso(at || new Date()), event, method, accountId === null ? null : String(accountId), login, name,
+          accessCodeId === null ? null : String(accessCodeId), ip, country, userAgent
+        ).run();
+        return id;
+      },
+
+      // Newest first. events: a list of event names; before: an ISO time (exclusive); offset: rows to skip;
+      // limit: 1-500, default 100.
+      async list({ accountId, accessCodeId, events, before, offset, limit } = {}) {
+        const { where, args } = signInFilter({ accountId, accessCodeId, events, before });
+        const n = Math.min(500, Math.max(1, Math.floor(Number(limit)) || 100));
+        const skip = Math.max(0, Math.floor(Number(offset)) || 0);
+        const found = await rows(`SELECT * FROM sign_in_log ${where} ORDER BY at DESC, id DESC LIMIT ? OFFSET ?`, ...args, n, skip);
+        return found.map(signInRow);
+      },
+
+      // How many rows match the same filters as list (without paging).
+      async count(filters = {}) {
+        const { where, args } = signInFilter(filters);
+        const row = await one(`SELECT COUNT(*) AS n FROM sign_in_log ${where}`, ...args);
+        return Number((row && row.n) || 0);
+      },
+
+      // Removes entries older than cutoff (an ISO time), or every entry when cutoff is null. Returns how many.
+      async clear(cutoff = null) {
+        const result = cutoff ? await prep('DELETE FROM sign_in_log WHERE at < ?', iso(cutoff)).run() : await prep('DELETE FROM sign_in_log').run();
+        return (result.meta && result.meta.changes) || 0;
+      }
+    },
+
+    // Sign-ins and changes together, newest first (the "All activities" list). accountId: sign-ins of that account and
+    // changes made by it. Returns [{ kind: 'sign-in' | 'change', row }] with the same row shapes as signIns.list / log.page.
+    history: {
+      async page({ accountId, offset, limit } = {}) {
+        const s = signInFilter({ accountId });
+        const l = logFilter({ actorId: accountId });
+        const n = Math.min(500, Math.max(1, Math.floor(Number(limit)) || 100));
+        const skip = Math.max(0, Math.floor(Number(offset)) || 0);
+        const keys = await rows(
+          `SELECT 'sign-in' AS kind, id, at FROM sign_in_log ${s.where}
+           UNION ALL
+           SELECT 'change' AS kind, id, at FROM account_log ${l.where}
+           ORDER BY at DESC, id DESC LIMIT ? OFFSET ?`, ...s.args, ...l.args, n, skip
+        );
+        const fetch = async (table, ids) => {
+          if (!ids.length) return new Map();
+          const found = await rows(`SELECT * FROM ${table} WHERE id IN (${ids.map(() => '?').join(', ')})`, ...ids);
+          return new Map(found.map(r => [r.id, r]));
+        };
+        const signIns = await fetch('sign_in_log', keys.filter(k => k.kind === 'sign-in').map(k => k.id));
+        const changes = await fetch('account_log', keys.filter(k => k.kind === 'change').map(k => k.id));
+        return keys.map(k => (k.kind === 'sign-in'
+          ? { kind: 'sign-in', row: signInRow(signIns.get(k.id)) }
+          : { kind: 'change', row: logRow(changes.get(k.id)) }));
+      }
+    },
+
+    // Activity history (account_log): admin and management changes. Never a password or a code. Writing an entry
+    // never breaks the action that caused it: a failure is logged and swallowed.
     log: {
       async insert({ actor, action, target, detail, at }) {
-        await prep(
-          'INSERT INTO account_log (id, actor, action, target, detail, at) VALUES (?, ?, ?, ?, ?, ?)',
-          newId(), JSON.stringify(actor), action, target, JSON.stringify(detail || {}), at
-        ).run();
+        const who = actor || {};
+        const saved = { id: who.id === undefined || who.id === null ? null : String(who.id) };
+        for (const key of ['email', 'username', 'name']) if (who[key]) saved[key] = String(who[key]);
+        try {
+          await prep(
+            'INSERT INTO account_log (id, actor, action, target, detail, at) VALUES (?, ?, ?, ?, ?, ?)',
+            newId(), JSON.stringify(saved), action, String(target ?? ''), JSON.stringify(detail || {}), iso(at || new Date())
+          ).run();
+        } catch (error) {
+          console.error('activity could not be recorded', action, error);
+        }
+      },
+
+      // Shorthand used by routes: record(actor, action, target, detail).
+      record(actor, action, target, detail = {}) {
+        return this.insert({ actor, action, target, detail, at: new Date().toISOString() });
       },
 
       async list({ target } = {}) {
         const found = target === undefined
           ? await rows('SELECT * FROM account_log ORDER BY at')
           : await rows('SELECT * FROM account_log WHERE target = ? ORDER BY at', target);
-        return found.map(row => ({
-          id: row.id,
-          actor: JSON.parse(row.actor),
-          action: row.action,
-          target: row.target,
-          detail: JSON.parse(row.detail),
-          at: row.at
-        }));
+        return found.map(logRow);
+      },
+
+      // Newest first. actorId: only entries by this account; actions: only these actions; before: an ISO time
+      // (exclusive); offset: rows to skip; limit: 1-500, default 100.
+      async page({ actorId, actions, before, offset, limit } = {}) {
+        const { where, args } = logFilter({ actorId, actions, before });
+        const n = Math.min(500, Math.max(1, Math.floor(Number(limit)) || 100));
+        const skip = Math.max(0, Math.floor(Number(offset)) || 0);
+        const found = await rows(`SELECT * FROM account_log ${where} ORDER BY at DESC, id DESC LIMIT ? OFFSET ?`, ...args, n, skip);
+        return found.map(logRow);
+      },
+
+      // How many rows match the same filters as page (without paging).
+      async count(filters = {}) {
+        const { where, args } = logFilter(filters);
+        const row = await one(`SELECT COUNT(*) AS n FROM account_log ${where}`, ...args);
+        return Number((row && row.n) || 0);
+      },
+
+      // Removes entries older than cutoff (an ISO time), or every entry when cutoff is null. Returns how many.
+      async clear(cutoff = null) {
+        const result = cutoff ? await prep('DELETE FROM account_log WHERE at < ?', iso(cutoff)).run() : await prep('DELETE FROM account_log').run();
+        return (result.meta && result.meta.changes) || 0;
       }
     }
   };

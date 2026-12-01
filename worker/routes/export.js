@@ -23,6 +23,7 @@ const registerExportRoutes = (app, { repo }) => {
       const now = new Date();
       const data = await repo.exportRepo.exportBook(b, now, scope);
       if (!data) throw notFound('Book');
+      await repo.authStore.log.record(c.get('account'), 'export', `book:${b}`, { name: (await repo.books.get(b))?.name || b, format: 'json', scope });
       return new Response(JSON.stringify(data), {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
@@ -34,6 +35,7 @@ const registerExportRoutes = (app, { repo }) => {
     need(c, 'editor');
     if (!scope.ledger && !scope.projects) throw new ForbiddenError('This account cannot export entries');
     const csv = entriesCsv(await repo.exportRepo.csvRows(b, q.year, { projectOnly: !scope.ledger }));
+    await repo.authStore.log.record(c.get('account'), 'export', `book:${b}`, { name: (await repo.books.get(b))?.name || b, format: 'csv', year: q.year ?? null, projectOnly: !scope.ledger });
     return new Response(csv, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',

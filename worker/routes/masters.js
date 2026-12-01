@@ -57,6 +57,8 @@ const fromDb = (f, v) => (f.type === 'bool' ? Boolean(v) : f.type === 'json' ? (
 
 const registerMasterRoutes = (app, { repo }) => {
   const L = repo.ledger;
+  // Funds are management data: their create, rename, archive and delete go to the activity history (never breaks the request).
+  const auditFund = (c, action, row, detail = {}) => repo.authStore.log.record(c.get('account'), action, `fund:${row.id}`, { name: row.name, bookId: c.req.param('b'), ...detail });
 
   for (const [path, r] of Object.entries(RESOURCES)) {
     const keys = Object.keys(r.fields);
@@ -115,6 +117,7 @@ const registerMasterRoutes = (app, { repo }) => {
           newId, b, ...cols.map(k => toDb(r.fields[k], merged[k]))
         ).run();
       } catch (error) { L.uniqueToConflict(error); }
+      if (path === 'funds') await auditFund(c, 'create-fund', { id: newId, name: merged.name }, { currency: merged.currency, kind: merged.kind });
       return c.json(map(await L.inBook(r.table, b, newId)), 201);
     });
 
@@ -152,6 +155,13 @@ const registerMasterRoutes = (app, { repo }) => {
           ).run();
         } catch (error) { L.uniqueToConflict(error); }
       }
+      if (path === 'funds') {
+        // Only the main changes: rename, archive and unarchive. Colour, kind and similar edits are not recorded.
+        const renamed = data.name !== undefined && data.name !== existing.name;
+        const archived = data.archived !== undefined && data.archived !== Boolean(existing.archived);
+        if (archived) await auditFund(c, data.archived ? 'archive-fund' : 'unarchive-fund', existing);
+        if (renamed) await auditFund(c, 'rename-fund', existing, { newName: data.name });
+      }
       return c.json(map(await L.inBook(r.table, b, existing.id)));
     });
 
@@ -171,6 +181,7 @@ const registerMasterRoutes = (app, { repo }) => {
       } else {
         if (path === 'funds') await assertFundEmpty(b, existing.id, existing.kind);
         await L.run(`UPDATE ${r.table} SET ${r.archive} = ? WHERE id = ? AND book_id = ?`, r.archiveValue ?? 1, existing.id, b).run();
+        if (path === 'funds') await auditFund(c, 'delete-fund', existing);
       }
       return c.json({ success: true });
     });

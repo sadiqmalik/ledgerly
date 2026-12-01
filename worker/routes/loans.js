@@ -146,6 +146,7 @@ const registerLoanRoutes = (app, { repo }) => {
     const id = crypto.randomUUID();
     await R.createRegister(id, data, account, now());
     if (!account.isSuperAdmin) await R.grantAdmin(account.id, id);
+    await repo.authStore.log.record(account, 'create-loan', `loan:${id}`, { name: data.name, bookId: data.bookId || null, currency: data.currency });
     // The session account predates the new membership, so the creator's role is stated, not derived.
     return c.json({ ...(await withCreators([await R.getRegister(id)]))[0], role: 'admin' }, 201);
   });
@@ -178,7 +179,7 @@ const registerLoanRoutes = (app, { repo }) => {
     await codes.setLoanCodes(register.id, wanted, at);
     const actor = c.get('account');
     await repo.authStore.log.insert({
-      actor: { id: actor.id, email: actor.email }, action: 'loan-codes', target: `loan:${register.id}`,
+      actor, action: 'loan-codes', target: `loan:${register.id}`,
       detail: { name: register.name, codeIds: wanted }, at
     });
     return c.json({ shared: wanted });
@@ -211,6 +212,10 @@ const registerLoanRoutes = (app, { repo }) => {
     if (settled !== undefined && settled !== register.settled) cols.settled_at = settled ? now() : null;
     await R.updateRegister(register.id, cols, now());
     if (extras !== undefined) await R.setExtraLedgers(register.id, extras, now());
+    // Only the main changes: a rename. Other loan edits are not recorded.
+    if (regData.name !== undefined && regData.name !== register.name) {
+      await repo.authStore.log.record(c.get('account'), 'rename-loan', `loan:${register.id}`, { name: register.name, newName: regData.name });
+    }
     return c.json(await shown(await R.getRegister(register.id), c.get('account')));
   });
 
@@ -218,6 +223,7 @@ const registerLoanRoutes = (app, { repo }) => {
     const register = await needWrite(c, 'admin');
     if (await R.entryCount(register.id) > 0) throw new AppError('Cannot delete a register that has entries', 409);
     await R.removeRegister(register.id);
+    await repo.authStore.log.record(c.get('account'), 'delete-loan', `loan:${register.id}`, { name: register.name });
     return c.json({ success: true });
   });
 

@@ -122,6 +122,9 @@ const createAuthService = (store, { idleMinutes = 720, absoluteDays = 7, cookieS
 
     fromRequest: req => resolve(readCookie(req.headers.cookie)),
 
+    // The stored session for a cookie value, without sliding its expiry (used to record a sign-out). Null if none.
+    sessionFor: sid => (sid ? sessions.find(hashSid(sid)) : Promise.resolve(null)),
+
     async signOutAccount(accountId) {
       await sessions.deleteByAccount(accountId);
     },

@@ -8,6 +8,7 @@ import NewLedgerModal from '../NewLedgerModal';
 import { Details, Members, DefaultLedger } from '../settings/LedgerTab';
 import AccessCodesPanel from './AccessCodesPanel';
 import CurrenciesPanel from './CurrenciesPanel';
+import SignInHistoryPanel from './SignInHistoryPanel';
 import { BookPages, pagesText } from './ResourcePicker';
 import NotebookPicker from './NotebookPicker';
 import { DEFAULT_ALL_RESOURCES, RESOURCES } from '../../auth/resources.mjs';
@@ -28,6 +29,7 @@ const GROUPS = ADMIN_GROUPS;
 const TABS = [
   { key: 'users', label: 'Admins', group: 'Access' },
   { key: 'codes', label: 'Access codes', group: 'Access' },
+  { key: 'signins', label: 'Activity history', group: 'Access' },
   { key: 'ledgers', label: 'All ledgers', group: 'Ledgers' },
   { key: 'currencies', label: 'Currencies', group: 'Settings' },
 ];
@@ -69,7 +71,7 @@ export default function AdminScreen() {
   return (
     <section className="w-full min-w-0 space-y-5">
       <div>
-        <p className="text-sm text-muted-foreground">Visible to super administrators only. Admins (super admins and normal admins), access codes, all ledgers and the currency list. The open ledger's own setup is under Settings.</p>
+        <p className="text-sm text-muted-foreground">Visible to super administrators only. Admins (super admins and normal admins), access codes, sign-in history, all ledgers and the currency list. The open ledger's own setup is under Settings.</p>
       </div>
 
       <div className="rounded-xl border border-border bg-card p-2">
@@ -93,7 +95,7 @@ export default function AdminScreen() {
         </div>
       </div>
 
-      {shown.key === 'users' ? <UsersPanel onOpenCodes={openCodes} /> : shown.key === 'ledgers' ? <LedgersPanel /> : shown.key === 'currencies' ? <CurrenciesPanel /> : <AccessCodesPanel intent={codeIntent} onIntentDone={() => setCodeIntent(null)} onBack={() => open('users', 'Access')} />}
+      {shown.key === 'users' ? <UsersPanel onOpenCodes={openCodes} /> : shown.key === 'ledgers' ? <LedgersPanel /> : shown.key === 'currencies' ? <CurrenciesPanel /> : shown.key === 'signins' ? <SignInHistoryPanel /> : <AccessCodesPanel intent={codeIntent} onIntentDone={() => setCodeIntent(null)} onBack={() => open('users', 'Access')} />}
     </section>
   );
 }

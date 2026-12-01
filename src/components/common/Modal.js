@@ -8,10 +8,10 @@ const stack = [];
 
 // Dialog: centred modal on desktop, full-width sheet on phones. `side` makes it a right-hand panel on desktop;
 // `bare` leaves out the title bar and its close button: the content draws its own header (with a close button).
-// `wide` gives a roomier dialog for long forms (admin users and access codes).
+// `wide` gives a roomier dialog for long forms (admin users and access codes); `small` a narrow one for short prompts.
 // Focus moves to the first field on open, is trapped inside, and returns to the opener on close.
 // A backdrop click asks for confirmation when anything in the form was changed.
-export default function Modal({ title, onClose, side = false, wide = false, bare = false, children }) {
+export default function Modal({ title, onClose, side = false, wide = false, small = false, bare = false, children }) {
   const dialog = useRef(null);
   const dirty = useRef(false);
   const closeRef = useRef(onClose);
@@ -44,7 +44,12 @@ export default function Modal({ title, onClose, side = false, wide = false, bare
       }
     };
     document.addEventListener('keydown', onKey);
+    // The page behind stays still while a dialog is open (phones otherwise scroll it under the sheet).
+    const body = document.body;
+    const prevOverflow = body.style.overflow;
+    body.style.overflow = 'hidden';
     return () => {
+      body.style.overflow = prevOverflow;
       document.removeEventListener('keydown', onKey);
       const i = stack.indexOf(token);
       if (i >= 0) stack.splice(i, 1);
@@ -63,11 +68,11 @@ export default function Modal({ title, onClose, side = false, wide = false, bare
       onMouseDown={backdrop}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-label={title}
         onInput={() => { dirty.current = true; }}
-        className={`bg-card text-card-foreground w-full max-h-[92vh] overflow-y-auto p-4 md:p-5 rounded-t-2xl ${side ? 'md:max-w-md md:max-h-none md:rounded-none md:border-l md:border-border' : `${wide ? 'md:max-w-2xl' : 'md:max-w-lg'} md:rounded-2xl`}`}>
+        className={`bg-card text-card-foreground w-full min-w-0 max-h-[92dvh] overflow-y-auto overflow-x-hidden overscroll-contain p-4 md:p-5 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] rounded-t-2xl ${side ? 'md:max-w-md md:max-h-none md:rounded-none md:border-l md:border-border' : `${wide ? 'md:max-w-2xl' : small ? 'md:max-w-sm' : 'md:max-w-lg'} md:rounded-2xl`}`}>
         {!bare && (
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            <button type="button" aria-label="Close" onClick={onClose} className="btn px-2 py-1">&times;</button>
+          <div className="sticky top-0 z-20 flex items-start justify-between gap-2 bg-card !-mx-4 !-mt-4 !px-4 !pt-4 !pb-2 !mb-3 md:!-mx-5 md:!-mt-5 md:!px-5 md:!pt-5">
+            <h2 className="min-w-0 break-words text-lg font-semibold leading-snug">{title}</h2>
+            <button type="button" aria-label="Close" onClick={onClose} className="btn shrink-0 px-2 py-1">&times;</button>
           </div>
         )}
         {children}

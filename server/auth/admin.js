@@ -68,8 +68,9 @@ const createAccountAdmin = (store, { accounts, auth }) => {
     lockedUntil: a.lockedUntil || null
   });
 
-  const recordEvent = (actor, action, target, detail = {}) =>
-    store.log.insert({ actor: { id: actor.id, email: actor.email }, action, target, detail, at: new Date().toISOString() });
+  // account: the account the change is about (its name is kept so the history still reads well after a delete).
+  const recordEvent = (actor, action, account, detail = {}) =>
+    store.log.insert({ actor, action, target: ident(account), detail: { ...detail, accountName: account.name }, at: new Date().toISOString() });
 
   const checkBooks = async memberships => {
     const ids = [...new Set(memberships.map(m => m.bookId))];
@@ -130,7 +131,7 @@ const createAccountAdmin = (store, { accounts, auth }) => {
         memberships = withRole(account, bookId, data.role);
       }
       await store.accounts.update(account.id, { memberships, updatedAt: new Date().toISOString() });
-      await recordEvent(actor, 'book-role', ident(account), { bookId, role: data.role });
+      await recordEvent(actor, 'book-role', account, { bookId, role: data.role });
       return data.role === null ? null : memberView(await findAccount(account.id), bookId);
     },
 
@@ -141,7 +142,7 @@ const createAccountAdmin = (store, { accounts, auth }) => {
       if (!account) throw new NotFoundError('No account with that username or email');
       if ((account.memberships || []).some(m => m.bookId === bookId)) throw new AppError('Already a member of this book', 409);
       await store.accounts.update(account.id, { memberships: withRole(account, bookId, data.role), updatedAt: new Date().toISOString() });
-      await recordEvent(actor, 'book-role', ident(account), { bookId, role: data.role });
+      await recordEvent(actor, 'book-role', account, { bookId, role: data.role });
       return memberView(await findAccount(account.id), bookId);
     },
 
@@ -166,8 +167,9 @@ const createAccountAdmin = (store, { accounts, auth }) => {
         loanMemberships: data.loanMemberships,
         resources: derivedPages(data.memberships, data.loanMemberships) ?? (Array.isArray(data.resources) ? normalizeResources(data.resources) : null)
       });
-      await recordEvent(actor, 'create', normalizeEmail(data.email) || data.username, { memberships: data.memberships, loanMemberships: data.loanMemberships, resources: data.resources ?? null });
-      return toView(await findAccount(account.id));
+      const made = await findAccount(account.id);
+      await recordEvent(actor, 'create', made, { memberships: data.memberships, loanMemberships: data.loanMemberships, resources: data.resources ?? null, isSuperAdmin: isSuper });
+      return toView(made);
     },
 
     // Makes an account a super administrator (everything, no specific access needed) or a normal admin (only the
@@ -180,7 +182,7 @@ const createAccountAdmin = (store, { accounts, auth }) => {
       if (!data.isSuperAdmin) await keepOneSuperAdmin(account);
       await store.accounts.update(account.id, { isSuperAdmin: data.isSuperAdmin, updatedAt: new Date().toISOString() });
       await store.sessions.deleteByAccount(account.id); // sign them in again with the new rights
-      await recordEvent(actor, 'admin-type', ident(account), { isSuperAdmin: data.isSuperAdmin });
+      await recordEvent(actor, 'admin-type', account, { isSuperAdmin: data.isSuperAdmin });
       return toView(await findAccount(account.id));
     },
 
@@ -210,7 +212,7 @@ const createAccountAdmin = (store, { accounts, auth }) => {
         if (/UNIQUE constraint failed/i.test(String((error && error.message) || ''))) throw new ValidationError('That username or email is already used by another account');
         throw error;
       }
-      await recordEvent(actor, 'profile', ident(account), changes);
+      await recordEvent(actor, 'profile', account, changes);
       return toView(await findAccount(account.id));
     },
 
@@ -220,7 +222,7 @@ const createAccountAdmin = (store, { accounts, auth }) => {
       const account = await findAccount(id);
       const resources = data.resources === null ? null : normalizeResources(data.resources);
       await store.accounts.update(account.id, { resources, updatedAt: new Date().toISOString() });
-      await recordEvent(actor, 'resources', ident(account), { resources });
+      await recordEvent(actor, 'resources', account, { resources });
       return toView(await findAccount(account.id));
     },
 
@@ -230,7 +232,7 @@ const createAccountAdmin = (store, { accounts, auth }) => {
       await checkBooks(data.memberships);
       const derived = derivedPages(data.memberships, account.loanMemberships);
       await store.accounts.update(account.id, { memberships: data.memberships, ...(derived ? { resources: derived } : {}), updatedAt: new Date().toISOString() });
-      await recordEvent(actor, 'memberships', ident(account), { memberships: data.memberships });
+      await recordEvent(actor, 'memberships', account, { memberships: data.memberships });
       return toView(await findAccount(account.id));
     },
 
@@ -240,7 +242,7 @@ const createAccountAdmin = (store, { accounts, auth }) => {
       await checkRegisters(data.loanMemberships);
       const derived = derivedPages(account.memberships, data.loanMemberships);
       await store.accounts.update(account.id, { loanMemberships: data.loanMemberships, ...(derived ? { resources: derived } : {}), updatedAt: new Date().toISOString() });
-      await recordEvent(actor, 'loan-memberships', ident(account), { loanMemberships: data.loanMemberships });
+      await recordEvent(actor, 'loan-memberships', account, { loanMemberships: data.loanMemberships });
       return toView(await findAccount(account.id));
     },
 
@@ -253,7 +255,7 @@ const createAccountAdmin = (store, { accounts, auth }) => {
       if (data.disabled) await keepOneSuperAdmin(account);
       await store.accounts.update(account.id, { disabled: data.disabled, updatedAt: new Date().toISOString() });
       if (data.disabled) await auth.signOutAccount(account.id);
-      await recordEvent(actor, data.disabled ? 'disable' : 'enable', ident(account));
+      await recordEvent(actor, data.disabled ? 'disable' : 'enable', account);
       return toView(await findAccount(account.id));
     },
 
@@ -261,7 +263,7 @@ const createAccountAdmin = (store, { accounts, auth }) => {
       const data = parse(schemas.password, body);
       const account = await findAccount(id);
       await accounts.resetPassword(account.username, data.password);
-      await recordEvent(actor, 'password-reset', ident(account));
+      await recordEvent(actor, 'password-reset', account);
       return { ok: true };
     },
 
@@ -273,7 +275,7 @@ const createAccountAdmin = (store, { accounts, auth }) => {
       await auth.signOutAccount(account.id);
       const codes = await store.accessCodes.deleteByAccount(account.id); // their access codes go with them
       await store.accounts.delete(account.id);
-      await recordEvent(actor, 'delete', ident(account), { accessCodesDeleted: codes });
+      await recordEvent(actor, 'delete', account, { accessCodesDeleted: codes });
       return { ok: true };
     }
   };
