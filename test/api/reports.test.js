@@ -127,6 +127,9 @@ describe('projects, reports and years API', () => {
 
     const noMemo = (await viewer.get(`${U}/reports/pivot?rows=category&memo=0`)).body;
     assert.equal(noMemo.grandTotal, 3300);
+    const memoOnly = (await viewer.get(`${U}/reports/pivot?rows=category&memo=only`)).body;
+    assert.equal(memoOnly.grandTotal, 40);
+    assert.equal(memoOnly.rows[0].id, 'cat_travel');
     const byFund = (await viewer.get(`${U}/reports/pivot?rows=fund&direction=net&from=2025&to=2025`)).body;
     assert.deepEqual(byFund.columns, ['2025']);
     assert.equal((await viewer.get(`${U}/reports/pivot?rows=bogus`)).status, 400);

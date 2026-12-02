@@ -23,7 +23,7 @@ const pivotQuery = z.object({
   rows: z.enum(['category', 'party', 'project', 'fund']).default('category'),
   direction: z.enum(['dr', 'cr', 'net']).default('dr'),
   from: year4.optional(), to: year4.optional(),
-  memo: z.enum(['0', '1']).default('1').transform(v => v === '1')
+  memo: z.enum(['0', '1', 'only']).default('1')
 });
 const allFlag = z.object({ all: z.string().optional() });
 

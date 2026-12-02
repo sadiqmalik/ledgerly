@@ -11,6 +11,7 @@ import EntryPanel from './EntryPanel';
 import LedgerFilters from './LedgerFilters';
 import TotalsBar from './TotalsBar';
 import { parseFilters, serializeFilters, toParams, openingCaption, countActive } from './filterState';
+import { btnSm, btnSmPrimary } from '../settings/ui';
 import { ProfitDialog } from '../../optionalModules';
 
 const PAGE_SIZE = 100;
@@ -89,6 +90,14 @@ export default function LedgerScreen() {
   const clearAll = () => setQuery('');
   const applyView = q => setQuery(q);
 
+  const [profitOn, setProfitOn] = useState(false);
+  useEffect(() => {
+    if (!ProfitDialog) return undefined;
+    let off = false;
+    api.get(`/books/${book.id}/profit`).then(r => { if (!off) setProfitOn(!!r.data.enabled); }).catch(() => {});
+    return () => { off = true; };
+  }, [book.id]);
+
   const pages = data ? Math.max(1, Math.ceil(data.count / PAGE_SIZE)) : 1;
   const first = data && data.count ? (page - 1) * PAGE_SIZE + 1 : 0;
   const last = data ? Math.min(page * PAGE_SIZE, data.count) : 0;
@@ -98,7 +107,7 @@ export default function LedgerScreen() {
   return (
     <section aria-label="Ledger" className="pb-20 xl:pb-0">
       <div className="flex flex-wrap items-center justify-end gap-2 mb-3">
-        {canQuickAdd && <div className="flex gap-2">{ProfitDialog && <button type="button" className="btn" onClick={openProfit}>Profit entry</button>}<button type="button" className="btn btn-primary" onClick={() => openQuickAdd()}>Add entry <span className="opacity-70 text-xs">(n)</span></button></div>}
+        {canQuickAdd && <div className="flex gap-2">{ProfitDialog && profitOn && <button type="button" className={btnSm} onClick={openProfit}>Profit entry</button>}<button type="button" className={btnSmPrimary} onClick={() => openQuickAdd()}>Add entry <span className="opacity-70">(n)</span></button></div>}
       </div>
 
       <LedgerFilters filters={filters} onChange={change} onClear={clearAll} onApplyView={applyView} allYears={allYears} />

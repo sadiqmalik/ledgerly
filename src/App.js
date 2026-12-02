@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decideRoute, hasResource, forBook } from './auth/resources.mjs';
 import dataAPI from './services/dataAPI';
 import AppShell from './layout/AppShell';
 import Dashboard from './components/Dashboard';
 import Settings from './components/settings';
 import Projects from './components/projects';
+import Memo from './components/memo';
 import Reports from './components/reports';
 import Documents from './components/documents';
 import Diary from './components/diary';
@@ -46,6 +47,7 @@ function Screens() {
     <>
       {route === '/ledger' ? <LedgerScreen />
         : route.startsWith('/projects') ? <Projects />
+        : route === '/memo' ? <Memo />
         : route === '/reports' ? <Reports />
         : route === '/documents' ? <Documents />
         : route.startsWith('/diary') ? <Diary key={book?.id} />
@@ -93,11 +95,14 @@ function App() {
     }
   }, []);
 
-  useEffect(() => { reloadBooks(account?.id ? takeDefaultLedger(String(account.id)) || undefined : undefined); }, [reloadBooks]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A ledger already chosen in this browser wins in every tab and window; the account's default ledger applies only
+  // on a fresh sign-in (nothing stored yet).
+  const hadLedger = useRef(!!readStoredBook());
+  useEffect(() => { reloadBooks(account?.id && !hadLedger.current ? takeDefaultLedger(String(account.id)) || undefined : undefined); }, [reloadBooks]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Signing in always opens the Dashboard (a hash left over from an earlier visit, such as #/diary, is dropped).
   useEffect(() => {
-    if (account?.id && takeFirstLanding(String(account.id)) && !isLoansRoute(window.location.hash.replace(/^#/, '')) && hasResource(account, 'dashboard')) window.location.replace('#/');
+    if (account?.id && !hadLedger.current && takeFirstLanding(String(account.id)) && !isLoansRoute(window.location.hash.replace(/^#/, '')) && hasResource(account, 'dashboard')) window.location.replace('#/');
   }, [account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (bookId) writeLocal(BOOK_KEY, bookId); }, [bookId]);

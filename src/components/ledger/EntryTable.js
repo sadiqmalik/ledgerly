@@ -1,3 +1,4 @@
+import { stripFormat } from '../common/RichText';
 import React, { useMemo } from 'react';
 import Amount from '../common/Amount';
 import FundChip from '../common/FundChip';
@@ -81,7 +82,7 @@ export default function EntryTable({ rows, openings = [], openingCaption = '', o
           )}
           <div className="w-[4.75rem] shrink-0 whitespace-nowrap text-xs text-muted-foreground">{e.date}</div>
           <div className="min-w-0 flex-1">
-            <div className="truncate font-medium text-foreground" title={e.comment && !e.comment.includes('\n') ? e.comment : undefined}>
+            <div className="truncate font-medium text-foreground" title={e.comment && !e.comment.includes('\n') ? stripFormat(e.comment) : undefined}>
               <Tags e={e} closed={isClosedDate(e.date)} refunded={refunded.has(e.id)} /><EntryComment entry={e} onActivate={() => open(e)} fallback={<span className="font-normal text-muted-foreground">(no comment)</span>} />
             </div>
             <div className="flex flex-wrap items-center gap-x-2.5 text-xs leading-tight text-muted-foreground">

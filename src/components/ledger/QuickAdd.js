@@ -1,3 +1,4 @@
+import { CommentBox } from '../common/RichText';
 import React, { useEffect, useRef, useState } from 'react';
 import Modal from '../common/Modal';
 import PartyInput from '../common/PartyInput';
@@ -8,7 +9,7 @@ import { parseMoney } from '../../utils/money';
 import QuantityPriceFields from '../common/QuantityPriceFields';
 import { amountMinorFromQuantityAndUnitPrice, parseQuantityInput, parseUnitPriceInput, validateQuantityPriceInputs } from '../../utils/entryQuantityPrice.mjs';
 import { useCurrencies } from '../../hooks/CurrencyContext';
-import { SideSwitch, dirProps } from '../settings/ui';
+import { SideSwitch, dirProps, btnSm, btnSmPrimary } from '../settings/ui';
 import MoneyInput from '../common/MoneyInput';
 import Select from '../common/Select';
 
@@ -23,6 +24,7 @@ const PRESETS = {
   Convert: { transfer: true, convert: true }
 };
 
+const GRID = 'grid grid-cols-2 gap-x-3';
 const byName = (list, name) => list.find(c => c.name.toLowerCase() === (name || '').toLowerCase());
 
 export default function QuickAdd({ preset: initialPreset, onClose }) {
@@ -167,51 +169,55 @@ export default function QuickAdd({ preset: initialPreset, onClose }) {
     }
   };
 
-  const fundOptions = list => list.map(f => <option key={f.id} value={f.id}>{f.name} ({curLabel(f.currency)})</option>);
+  const fundOptions = list => list.map(f => <option key={f.id} value={f.id}>{f.name} ({curLabel(f.currency)}){f.kind === 'memo' ? ' · memo' : ''}</option>);
   const showDirection = !isTransfer && !cfg.direction;
 
   return (
-    <Modal title="Add entry" onClose={onClose}>
-      <div className="flex flex-wrap gap-1 mb-3" role="tablist" aria-label="Preset">
-        {Object.keys(PRESETS).map(name => (
-          <button key={name} type="button" role="tab" aria-selected={preset === name}
-            className={`btn px-3 py-1 ${preset === name ? 'btn-primary' : ''}`} onClick={() => setPreset(name)}>{name}</button>
-        ))}
+    <Modal title="Add entry" onClose={onClose} bare>
+      <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3">
+        <h3 className="min-w-0 break-words text-xl font-semibold text-foreground" style={{ margin: 0 }}>Add entry</h3>
+        <button type="button" aria-label="Close" onClick={onClose} className="btn shrink-0 px-2 py-1">&times;</button>
       </div>
       <form onSubmit={e => { e.preventDefault(); submit(false); }}>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         {notice && <div className="alert alert-success" role="status">{notice}</div>}
+        <div className={GRID}>
+        <div className="form-group"><label htmlFor="qa-type">Type</label>
+          <Select id="qa-type" value={preset} onChange={e => setPreset(e.target.value)}>
+            {Object.keys(PRESETS).map(name => <option key={name} value={name}>{name}</option>)}
+          </Select></div>
         <div className="form-group"><label htmlFor="qa-date">Date</label>
-          <input id="qa-date" type="date" min="1900-01-01" max="9999-12-31" value={date} onChange={e => setDate(e.target.value)} required aria-describedby={dateClosed ? 'qa-closed' : undefined} />
-          {dateClosed && <p id="qa-closed" role="alert" className="text-sm text-negative mt-1">{date.slice(0, 4)} is closed. Pick a date in an open year, or reopen it in Settings &rsaquo; Years.</p>}</div>
+          <input id="qa-date" type="date" min="1900-01-01" max="9999-12-31" value={date} onChange={e => setDate(e.target.value)} required aria-describedby={dateClosed ? 'qa-closed' : undefined} /></div>
+        {dateClosed && <p id="qa-closed" role="alert" className="col-span-2 -mt-2 mb-2 text-sm text-negative">{date.slice(0, 4)} is closed. Pick a date in an open year, or reopen it in Settings &rsaquo; Years.</p>}
         <div className="form-group"><label htmlFor="qa-fund">{isTransfer ? 'From fund' : 'Fund'}</label>
           <Select id="qa-fund" value={fundId} onChange={e => setFundId(e.target.value)}>{fundOptions(isConvert ? funds.filter(f => funds.some(g => g.currency !== f.currency)) : funds)}</Select></div>
-        {isTransfer && (
+        {isTransfer ? (
           <div className="form-group"><label htmlFor="qa-tofund">To fund</label>
             <Select id="qa-tofund" value={toFundId} onChange={e => setToFundId(e.target.value)}>
               {fundOptions(funds.filter(f => f.id !== fundId && (!isConvert || !fund || f.currency !== fund.currency)))}
             </Select></div>
+        ) : (
+          <div className="form-group"><label htmlFor="qa-cat">Category</label>
+            <Select id="qa-cat" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
+              <option value="">(none)</option>
+              {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select></div>
+        )}
+        {!isTransfer && (
+          <div className={`form-group${showDirection ? '' : ' col-span-2'}`}><label htmlFor="qa-party">Party</label>
+            <PartyInput id="qa-party" value={party} onChange={setParty} parties={parties} /></div>
         )}
         {showDirection && (
           <div className="form-group"><SideSwitch {...dirProps} value={direction} onChange={setDirection} /></div>
         )}
-        {!isTransfer && (
-          <>
-            <div className="form-group"><label htmlFor="qa-party">Party</label>
-              <PartyInput id="qa-party" value={party} onChange={setParty} parties={parties} /></div>
-            <div className="form-group"><label htmlFor="qa-cat">Category</label>
-              <Select id="qa-cat" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
-                <option value="">(none)</option>
-                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </Select></div>
-          </>
-        )}
+        </div>
         {isTransfer ? (
           <div className="form-group"><label htmlFor="qa-amt">Amount{fund ? ` (${curLabel(fund.currency)})` : ''}</label>
             <MoneyInput id="qa-amt" ref={amountRef} value={amount} onChange={setAmount} placeholder="0.00" autoFocus /></div>
         ) : (
           <QuantityPriceFields
             idPrefix="qa"
+            layoutClassName="grid grid-cols-3 gap-x-3"
             quantity={quantity}
             unitPrice={unitPrice}
             onQuantityChange={setQuantity}
@@ -227,16 +233,18 @@ export default function QuickAdd({ preset: initialPreset, onClose }) {
             <MoneyInput id="qa-toamt" value={toAmount} onChange={setToAmount} placeholder="0.00" /></div>
         )}
         {rateText && <p className="mb-2 text-sm text-muted-foreground" aria-live="polite">{rateText}</p>}
+        <div className={GRID}>
         {cfg.rate && (
           <div className="form-group"><label htmlFor="qa-rate">Rate %</label>
             <input id="qa-rate" inputMode="decimal" value={rate} onChange={e => { setRate(e.target.value); setRateTouched(true); }} /></div>
         )}
-        <div className="form-group"><label htmlFor="qa-comment">Comment</label>
-          <input id="qa-comment" value={comment} onChange={e => setComment(e.target.value)} /></div>
+        <div className={`form-group${cfg.rate ? '' : ' col-span-2'}`}><label htmlFor="qa-comment">Comment</label>
+          <CommentBox id="qa-comment" value={comment} onChange={e => setComment(e.target.value)} /></div>
+        </div>
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="btn btn-primary" disabled={busy || dateClosed}>Save</button>
-          <button type="button" className="btn" disabled={busy || dateClosed} onClick={() => submit(true)}>Save &amp; add another</button>
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="submit" className={btnSmPrimary} disabled={busy || dateClosed}>Save</button>
+          <button type="button" className={btnSm} disabled={busy || dateClosed} onClick={() => submit(true)}>Save &amp; add another</button>
+          <button type="button" className={btnSm} onClick={onClose}>Cancel</button>
         </div>
       </form>
     </Modal>

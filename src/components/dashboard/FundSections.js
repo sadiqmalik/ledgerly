@@ -201,11 +201,14 @@ export function Memo({ groups }) {
   const [open, setOpen] = useState(false);
   const list = groups ? groups.memo : [];
   return (
-    <Card title="Memo" id="d-memo" wide
+    <Card title="Memo" id="d-memo"
       action={groups && list.length > 0 && (
-        <button type="button" className="btn px-2 py-1 text-sm" aria-expanded={open} aria-controls="d-memo-body" onClick={() => setOpen(o => !o)}>
-          {open ? 'Hide' : `Show (${list.length})`}
-        </button>
+        <span className="flex items-center gap-3">
+          <a href="#/ledger?kind=memo" className="text-sm underline">Entries</a>
+          <button type="button" className="btn px-2 py-1 text-sm" aria-expanded={open} aria-controls="d-memo-body" onClick={() => setOpen(o => !o)}>
+            {open ? 'Hide' : `Show (${list.length})`}
+          </button>
+        </span>
       )}>
       <p className="text-xs text-muted-foreground">Tracked separately; not part of your money.</p>
       {!groups && <Skeleton lines={2} className="mt-2" />}

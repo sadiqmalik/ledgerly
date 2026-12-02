@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useLedger } from '../../hooks/LedgerContext';
 import PivotView from './PivotView';
 import { useGet, Status, Field, ctl, Segmented } from './shared';
-import { Toggle } from '../settings/ui';
 import Select from '../common/Select';
 
 const THIS_YEAR = new Date().getFullYear();
@@ -24,8 +23,8 @@ export default function Pivot() {
   const [direction, setDirection] = useState('dr');
   const [from, setFrom] = useState(THIS_YEAR - 4);
   const [to, setTo] = useState(THIS_YEAR);
-  const [memo, setMemo] = useState(true);
-  const state = useGet(`/books/${book.id}/reports/pivot`, { rows, direction, from, to, memo: memo ? 1 : 0 });
+  const [memo, setMemo] = useState('1');
+  const state = useGet(`/books/${book.id}/reports/pivot`, { rows, direction, from, to, memo });
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
@@ -36,7 +35,9 @@ export default function Pivot() {
           <Segmented label="Direction" value={direction} onChange={setDirection} options={[['dr', 'Spent'], ['cr', 'Received'], ['net', 'Net']]} />
         </Field>
         <YearRange from={from} to={to} setFrom={setFrom} setTo={setTo} />
-        <Toggle compact label="Include memo" checked={memo} onChange={setMemo} />
+        <Field label="Memo funds">
+          <Segmented label="Memo funds" value={memo} onChange={setMemo} options={[['1', 'Include'], ['0', 'Leave out'], ['only', 'Only']]} />
+        </Field>
       </div>
       <Status state={state}>{pivot => <PivotView pivot={pivot} title="Per year, top 6 plus Other" />}</Status>
     </div>

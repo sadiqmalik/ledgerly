@@ -134,7 +134,9 @@ const createReportsRepo = (db, ledger) => {
       const params = [bookId, currency];
       if (from) { where.push('e.date >= ?'); params.push(`${from}-01-01`); }
       if (to) { where.push('e.date <= ?'); params.push(`${to}-12-31`); }
-      if (!memo) where.push("e.fund_id NOT IN (SELECT id FROM funds WHERE book_id = e.book_id AND kind = 'memo')");
+      // memo: '1' (or true) includes memo funds, '0' leaves them out, 'only' shows memo funds alone.
+      if (memo === 'only') where.push("e.fund_id IN (SELECT id FROM funds WHERE book_id = e.book_id AND kind = 'memo')");
+      else if (memo === '0' || memo === false) where.push("e.fund_id NOT IN (SELECT id FROM funds WHERE book_id = e.book_id AND kind = 'memo')");
       return all(
         `SELECT ${spec.key} AS id, ${spec.name} AS name, substr(e.date, 1, 4) AS year, SUM(${amount}) AS amount
          FROM entries e ${spec.join} WHERE ${where.join(' AND ')}

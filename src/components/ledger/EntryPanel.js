@@ -1,3 +1,4 @@
+import { CommentBox, RichComment } from '../common/RichText';
 import React, { useCallback, useEffect, useState } from 'react';
 import ComboInput from '../common/ComboInput';
 import { api } from '../../services/dataAPI';
@@ -274,7 +275,7 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
           { label: 'Quantity', value: entryQP.quantityText },
           { label: 'Unit price', value: entryQP.unitPriceText },
           { label: 'Rate %', value: entry.rate == null ? '' : String(entry.rate) },
-          { label: 'Comment', value: entry.comment, wide: true },
+          { label: 'Comment', value: entry.comment ? <RichComment text={entry.comment} /> : null, wide: true },
         ]}
         onClose={onClose}
       >
@@ -336,9 +337,7 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
             <input id="ep-rate" inputMode="decimal" value={f.rate} onChange={set('rate')} disabled={locked} /></div>
         )}
         <div className="form-group"><label htmlFor="ep-comment">Comment</label>
-          {f.comment.includes('\n')
-            ? <textarea id="ep-comment" rows={Math.min(8, f.comment.split('\n').length + 1)} value={f.comment} onChange={set('comment')} disabled={locked} />
-            : <input id="ep-comment" value={f.comment} onChange={set('comment')} disabled={locked} />}</div>
+          <CommentBox id="ep-comment" rows={Math.min(8, Math.max(2, f.comment.split('\n').length + 1))} value={f.comment} onChange={set('comment')} disabled={locked} /></div>
         {(
           <div className="mb-3"><Toggle label="Count in ledger totals" hint="Off keeps the entry as a record, dimmed, but leaves it out of the fund balance and all totals." checked={!f.exclude} onChange={v => setF(s => ({ ...s, exclude: !v }))} disabled={locked} /></div>
         )}

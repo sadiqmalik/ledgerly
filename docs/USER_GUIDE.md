@@ -341,8 +341,9 @@ Your layout is saved for you, for each book, on this device only. Press **Reset 
 Quick add is the fastest way to record money.
 
 1. On the Ledger page, press **n**, or use the **Add entry** button.
-2. Pick a preset at the top and fill in the fields.
-3. Press **Save**. Press **Save & add another** to keep the form open for the next entry, or **Cancel** to close without saving.
+2. Pick the **Type** (Remittance, Expense and so on) from the drop-down at the top and fill in the fields. Memo funds are marked "· memo" in the **Fund** list.
+3. In the **Comment** box press Enter for a new line, and use the **B** and **I** buttons (or Ctrl/Cmd+B and +I) to make selected text **bold** or *italic*. The comment shows formatted in the entry, and in lists with the marks hidden.
+4. Press **Save**. Press **Save & add another** to keep the form open for the next entry, or **Cancel** to close without saving.
 
 | Preset | Use it for | What is fixed |
 | --- | --- | --- |
@@ -553,7 +554,7 @@ Reports use the base currency only. They leave out deleted rows and excluded row
 | Tab | What it shows |
 | --- | --- |
 | **Yearly** | For each fund and year: opening, credits, debits and closing balance. The total leaves out memo funds. Transfers are counted, because this view follows fund movements. |
-| **Spending by** | A table of category, person, project or fund against years. Choose debit, credit or net. You can leave out memo funds. Transfers, conversions and openings are not counted. |
+| **Spending by** | A table of category, person, project or fund against years. Choose debit, credit or net. **Memo funds** can be included, left out, or shown alone (**Only**). Transfers, conversions and openings are not counted. |
 | **Profit** | Profit per month for a fund, with the average rate for that month. |
 | **Medical** | Medical spending per year, and the medical projects for each year. |
 
@@ -860,6 +861,15 @@ No. Entries sit on one timeline, and a fund's balance is everything before a giv
 ### Why don't memo funds count?
 
 Memo funds are money you track for information only. They are never part of your money, so they are left out of Total and Usable. They appear in their own Memo section on the Dashboard, and in the Ledger only when you tick **Show memo funds**.
+
+### Tracking household spending without affecting your money
+
+Want to log everyday costs (for example Rent, or a trip) only to see how much you spent? A project is not enough: its entries sit in a real fund, so they change that fund's balance and your totals. Use a **Memo** fund instead.
+
+1. Open **Memo** in the sidebar (under Money) and press **New memo fund** (admins), for example **Household**. You can also do it in **Settings › Funds** with the kind set to **Memo**. The Memo page shows one card per memo fund with its out, in and balance; click a card for its entries.
+2. Add expenses in Quick add or the entry dialog, choose the **Household** fund, and give each a category such as Rent or Trip (optionally a project per trip). Quick add remembers the last fund you used.
+3. Memo money never counts in Total or Usable. In the Ledger it shows only when you tick **Show memo funds**.
+4. To see totals, open **Reports › Spending by**, pick Category or Project, set **Memo funds** to **Only**, and choose the years. Choose **Include** or **Leave out** to mix memo spending with, or keep it away from, your real spending.
 
 ### Why is a project's total also in my fund?
 

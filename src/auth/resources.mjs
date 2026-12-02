@@ -24,6 +24,7 @@ export const routeResource = route => {
   if (head === 'projects') return more.length === 0 && id !== '' ? 'projects' : null;
   if (head === 'diary') return more.length <= 1 && id !== '' ? 'diary' : null; // /diary, /diary/<notebook>, /diary/<notebook>/<category>
   if (id !== undefined) return null;
+  if (head === 'memo') return id === undefined ? 'ledger' : null; // the memo funds page is part of the Ledger permission
   return ['ledger', 'reports', 'items', 'documents', 'settings'].includes(head) ? head : null;
 };
 export const isAdminRoute = route => String(route || '').split('?')[0] === '/admin';
