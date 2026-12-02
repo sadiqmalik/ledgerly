@@ -55,7 +55,7 @@ function Screens() {
         : route === '/settings' ? <Settings book={book} role={role} />
         : route === '/admin' ? (account?.isSuperAdmin ? <AdminScreen /> : <Dashboard />)
         : <Dashboard />}
-      {quickAdd && canQuickAdd && <QuickAdd preset={quickAdd.preset} onClose={closeQuickAdd} />}
+      {quickAdd && canQuickAdd && <QuickAdd preset={quickAdd.preset} copyOf={quickAdd.copyOf} onClose={closeQuickAdd} />}
       {ProfitDialog && profitOpen && canQuickAdd && <ProfitDialog onClose={closeProfit} />}
     </>
   );

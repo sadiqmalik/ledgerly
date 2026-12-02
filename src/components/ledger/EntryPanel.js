@@ -19,6 +19,7 @@ import QuantityPriceFields from '../common/QuantityPriceFields';
 import Select from '../common/Select';
 import Amount from '../common/Amount';
 import RecordView from '../common/RecordView';
+import IconButton from '../common/IconButton';
 import {
   amountMinorFromQuantityAndUnitPrice,
   parseQuantityInput,
@@ -141,9 +142,15 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
     unitPrice: entryQP.unitPriceText,
     comment: entry.comment || '', rate: entry.rate == null ? '' : String(entry.rate), exclude: entry.exclude
   });
+  // Dialog title names the kind of entry: its category (Profit entry, Gift entry ...), a transfer leg, else Credit / Debit entry.
+  const kindName = entry.categoryName || categories.find(c => c.id === entry.categoryId)?.name;
+  const kindTitle = linked ? (entry.direction === 'cr' ? 'Transfer in' : 'Transfer out') : kindName ? `${kindName} entry` : `${entry.direction === 'cr' ? 'Credit' : 'Debit'} entry`;
+  const isProfit = (categories.find(c => c.id === f.categoryId)?.name || '').toLowerCase() === 'profit';
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [refunding, setRefunding] = useState(false);
+  // An existing entry opens as a read-only view; the pencil switches to the form. A duplicate is a form from the start.
+  const [editing, setEditing] = useState(isNew);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const set = k => e => setF(s => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const locked = !canEdit;
@@ -251,14 +258,27 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
     }
   };
 
+  const confirmDialog = confirmingDelete && (
+      <ConfirmDialog
+        title={linked ? 'Delete transfer?' : 'Delete entry?'}
+        message={linked ? 'Delete this transfer? Both legs will be removed.' : 'Delete this entry?'}
+        confirmLabel="Delete"
+        tone="danger"
+        busy={busy}
+        onConfirm={async () => { await remove(); setConfirmingDelete(false); }}
+        onCancel={() => setConfirmingDelete(false)}
+      />
+  );
+
   if (refunding) return <RefundEntry entry={entry} onClose={() => setRefunding(false)} onSaved={onChanged} />;
 
-  if (!canEdit && !isNew) {
+  if (!editing && !isNew) {
     const fund = funds.find(x => x.id === entry.fundId);
     const cat = categories.find(c => c.id === entry.categoryId);
     return (
+      <>
       <RecordView
-        title="Entry"
+        title={kindTitle}
         headline={<Amount minor={entry.amount} currency={entry.currency} tone={entry.direction} />}
         chips={[
           entry.direction === 'cr' ? 'Credit' : 'Debit',
@@ -277,46 +297,58 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
           { label: 'Rate %', value: entry.rate == null ? '' : String(entry.rate) },
           { label: 'Comment', value: entry.comment ? <RichComment text={entry.comment} /> : null, wide: true },
         ]}
+        headerActions={canEdit && (
+          <>
+            <IconButton icon="edit" label="Edit" placement="below" onClick={() => setEditing(true)} />
+            {!linked && <IconButton icon="refund" label="Refund / Balance" placement="below" onClick={() => setRefunding(true)} disabled={busy} />}
+            {!linked && onDuplicate && <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(entry)} disabled={busy} />}
+            <IconButton icon="delete" label="Delete" tone="danger" placement="below" onClick={() => setConfirmingDelete(true)} disabled={busy} />
+          </>
+        )}
         onClose={onClose}
       >
+        {error && <div className="alert alert-error" role="alert">{error}</div>}
         {can('documents') && <EntryDocumentsView bookId={book.id} entryId={entry.id} />}
       </RecordView>
+      {confirmDialog}
+      </>
     );
   }
 
   return (
     <>
-    <Modal title={isNew ? 'Duplicate entry' : canEdit ? 'Edit entry' : 'Entry'} onClose={onClose}>
+    <Modal title={isNew ? 'Duplicate entry' : `Edit: ${kindTitle}`} onClose={isNew ? onClose : () => { setEditing(false); setError(''); }}>
       <form onSubmit={save}>
         {entryClosed && <div className="alert alert-error" role="status">{entry.date.slice(0, 4)} is closed. Reopen it in Settings &rsaquo; Years to make changes.</div>}
         {newClosed && <div className="alert alert-error" role="alert">{f.date.slice(0, 4)} is closed. Pick a date in an open year, or reopen it in Settings &rsaquo; Years.</div>}
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         {linked && <p className="text-sm text-muted-foreground mb-3">&#8596; Linked transfer leg. Party, project, excluded, date and comment apply to both legs; the fund and a conversion's amount change this leg only. Direction and category are fixed.</p>}
-        <div className="form-group"><label htmlFor="ep-date">Date</label>
-          <input id="ep-date" type="date" min="1900-01-01" max="9999-12-31" value={f.date} onChange={set('date')} disabled={locked} required /></div>
-        <div className="form-group"><label htmlFor="ep-fund">Fund</label>
-          <Select id="ep-fund" value={f.fundId} onChange={set('fundId')} disabled={lockOther}>
-            {fundOptions.map(x => <option key={x.id} value={x.id}>{x.name} ({curLabel(x.currency)})</option>)}
-          </Select></div>
-        <div className="form-group">
-          <SideSwitch {...dirProps} value={f.direction}
-            onChange={v => setF(s => ({ ...s, direction: v }))} disabled={lockFixed} /></div>
-        <div className="form-group"><label htmlFor="ep-party">Party</label>
-          <PartyInput id="ep-party" value={f.party} onChange={v => setF(s => ({ ...s, party: v }))} parties={parties} disabled={lockOther} /></div>
-        <div className="form-group"><label htmlFor="ep-cat">Category</label>
-          <Select id="ep-cat" value={f.categoryId} onChange={set('categoryId')} disabled={lockFixed}>
-            <option value="">(none)</option>
-            {categoryOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select></div>
-        {projectOptions.length > 0 && (
-          <div className="form-group"><label htmlFor="ep-project">Project</label>
-            <Select id="ep-project" value={f.projectId} onChange={set('projectId')} disabled={lockOther}>
+        <div className="grid gap-x-3 sm:grid-cols-2">
+          <div className="form-group"><label htmlFor="ep-date">Date</label>
+            <input id="ep-date" type="date" min="1900-01-01" max="9999-12-31" value={f.date} onChange={set('date')} disabled={locked} required /></div>
+          <div className="form-group"><label htmlFor="ep-fund">Fund</label>
+            <Select id="ep-fund" value={f.fundId} onChange={set('fundId')} disabled={lockOther}>
+              {fundOptions.map(x => <option key={x.id} value={x.id}>{x.name} ({curLabel(x.currency)})</option>)}
+            </Select></div>
+          <div className="form-group"><label htmlFor="ep-party">Party</label>
+            <PartyInput id="ep-party" value={f.party} onChange={v => setF(s => ({ ...s, party: v }))} parties={parties} disabled={lockOther} /></div>
+          <div className="form-group"><label htmlFor="ep-cat">Category</label>
+            <Select id="ep-cat" value={f.categoryId} onChange={set('categoryId')} disabled={lockFixed}>
               <option value="">(none)</option>
-              {projectOptions.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
-            <p className="text-xs text-muted-foreground mt-1">Moving an entry to a project (or out of one) does not change the ledger totals. To leave an entry out of the totals, turn off &ldquo;Count in ledger totals&rdquo;.</p>
-          </div>
-        )}
+              {categoryOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select></div>
+          {projectOptions.length > 0 && (
+            <div className="form-group"><label htmlFor="ep-project">Project</label>
+              <Select id="ep-project" value={f.projectId} onChange={set('projectId')} disabled={lockOther}>
+                <option value="">(none)</option>
+                {projectOptions.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </Select></div>
+          )}
+          {!linked && isProfit && (
+            <div className="form-group"><label htmlFor="ep-rate">Rate %</label>
+              <input id="ep-rate" inputMode="decimal" value={f.rate} onChange={set('rate')} disabled={locked} /></div>
+          )}
+        </div>
         {linked ? (
           <div className="form-group"><label htmlFor="ep-amt">Amount ({curLabel(entry.currency)})</label>
             <MoneyInput id="ep-amt" value={f.amount} onChange={v => setF(s => ({ ...s, amount: v }))} disabled={locked} /></div>
@@ -332,44 +364,22 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
             disabled={locked}
           />
         )}
-        {!linked && (
-          <div className="form-group"><label htmlFor="ep-rate">Rate %</label>
-            <input id="ep-rate" inputMode="decimal" value={f.rate} onChange={set('rate')} disabled={locked} /></div>
-        )}
         <div className="form-group"><label htmlFor="ep-comment">Comment</label>
           <CommentBox id="ep-comment" rows={Math.min(8, Math.max(2, f.comment.split('\n').length + 1))} value={f.comment} onChange={set('comment')} disabled={locked} /></div>
-        {(
-          <div className="mb-3"><Toggle label="Count in ledger totals" hint="Off keeps the entry as a record, dimmed, but leaves it out of the fund balance and all totals." checked={!f.exclude} onChange={v => setF(s => ({ ...s, exclude: !v }))} disabled={locked} /></div>
-        )}
+        <div className="mb-3 space-y-3">
+          <SideSwitch {...dirProps} value={f.direction}
+            onChange={v => setF(s => ({ ...s, direction: v }))} disabled={lockFixed} />
+          <Toggle label="Count in ledger totals" hint="Off keeps the entry as a record, dimmed, but leaves it out of the fund balance and all totals. Moving it to or from a project does not change the totals." checked={!f.exclude} onChange={v => setF(s => ({ ...s, exclude: !v }))} disabled={locked} />
+        </div>
         {!isNew && can('documents') && <EntryDocuments bookId={book.id} entryId={entry.id} canChange={mayEdit} onChanged={onLinksChanged || (() => {})} />}
-        {canEdit && !linked && !isNew && (
-          <div className="mb-3 flex flex-wrap gap-2">
-            <button type="button" className="btn" onClick={() => setRefunding(true)} disabled={busy}>Refund / Balance</button>
-            {onDuplicate && <button type="button" className="btn" onClick={() => onDuplicate(entry)} disabled={busy}>Duplicate</button>}
-          </div>
-        )}
         {canEdit && (
-          <div className="flex gap-2 justify-between">
-            <div className="flex gap-2">
-              <button type="submit" className="btn btn-primary" disabled={busy || newClosed}>Save</button>
-              <button type="button" className="btn" onClick={onClose}>Cancel</button>
-            </div>
-            {!isNew && <button type="button" className="btn btn-danger" onClick={() => setConfirmingDelete(true)} disabled={busy}>Delete</button>}
+          <div className="flex justify-end">
+            <button type="submit" className="btn btn-primary" disabled={busy || newClosed}>Save</button>
           </div>
         )}
       </form>
     </Modal>
-    {confirmingDelete && (
-      <ConfirmDialog
-        title={linked ? 'Delete transfer?' : 'Delete entry?'}
-        message={linked ? 'Delete this transfer? Both legs will be removed.' : 'Delete this entry?'}
-        confirmLabel="Delete"
-        tone="danger"
-        busy={busy}
-        onConfirm={async () => { await remove(); setConfirmingDelete(false); }}
-        onCancel={() => setConfirmingDelete(false)}
-      />
-    )}
+    {confirmDialog}
     </>
   );
 }

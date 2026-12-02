@@ -19,7 +19,7 @@ export default function QuantityPriceFields({
   totalMinor,
   disabled = false,
   inputClassName = '',
-  layoutClassName = '',
+  layoutClassName = 'grid grid-cols-3 gap-x-3',
   renderField = defaultRenderField,
   quantityRef,
   unitPriceRef,

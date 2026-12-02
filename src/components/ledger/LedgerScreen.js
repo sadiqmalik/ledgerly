@@ -3,7 +3,7 @@ import dataAPI, { api } from '../../services/dataAPI';
 import useDebounced from '../../hooks/useDebounced';
 import useHashQuery from '../../hooks/useHashQuery';
 import { useLedger } from '../../hooks/LedgerContext';
-import { errorMessage, todayISO } from '../common/format';
+import { errorMessage } from '../common/format';
 import EntryTable from './EntryTable';
 import BulkBar from '../common/BulkBar';
 import { useSelection } from '../../hooks/useSelection';
@@ -11,7 +11,7 @@ import EntryPanel from './EntryPanel';
 import LedgerFilters from './LedgerFilters';
 import TotalsBar from './TotalsBar';
 import { parseFilters, serializeFilters, toParams, openingCaption, countActive } from './filterState';
-import { btnSm, btnSmPrimary } from '../settings/ui';
+import { btnSmPrimary } from '../settings/ui';
 import { ProfitDialog } from '../../optionalModules';
 
 const PAGE_SIZE = 100;
@@ -39,7 +39,6 @@ export default function LedgerScreen() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
-  const [draft, setDraft] = useState(null);
   const canSelect = e => !e.linkId && !isClosedDate(e.date);
   const selection = useSelection(data?.rows || [], canSelect);
 
@@ -107,7 +106,20 @@ export default function LedgerScreen() {
   return (
     <section aria-label="Ledger" className="pb-20 xl:pb-0">
       <div className="flex flex-wrap items-center justify-end gap-2 mb-3">
-        {canQuickAdd && <div className="flex gap-2">{ProfitDialog && profitOn && <button type="button" className={btnSm} onClick={openProfit}>Profit entry</button>}<button type="button" className={btnSmPrimary} onClick={() => openQuickAdd()}>Add entry <span className="opacity-70">(n)</span></button></div>}
+        {canQuickAdd && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={`${btnSmPrimary} inline-flex items-center gap-1.5`} onClick={() => openQuickAdd()} title="Add entry (n)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Add entry
+            </button>
+            {ProfitDialog && profitOn && (
+              <button type="button" className={`${btnSmPrimary} inline-flex items-center gap-1.5`} onClick={openProfit} title="Work out this month's profit and add it as an entry">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" /></svg>
+                Profit entry
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <LedgerFilters filters={filters} onChange={change} onClear={clearAll} onApplyView={applyView} allYears={allYears} />
@@ -145,13 +157,10 @@ export default function LedgerScreen() {
         )}
       </div>
 
-      {draft && canEdit && (
-        <EntryPanel entry={draft} onClose={() => setDraft(null)} onChanged={() => { setDraft(null); notifyChanged(); }} />
-      )}
       {selected && (
         <EntryPanel entry={selected} onClose={() => setSelected(null)}
           onChanged={() => { setSelected(null); notifyChanged(); }} onLinksChanged={notifyChanged}
-          onDuplicate={e => { setSelected(null); setDraft({ ...e, id: null, linkId: null, date: todayISO(), docCount: 0 }); }} />
+          onDuplicate={e => { setSelected(null); openQuickAdd('Other', e); }} />
       )}
     </section>
   );

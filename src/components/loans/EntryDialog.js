@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../../services/dataAPI';
+import { CommentBox, RichComment } from '../common/RichText';
 import Modal from '../common/Modal';
 import { errorMessage, todayISO } from '../common/format';
 import { formatMoney, parseMoney } from '../../utils/money';
@@ -66,7 +67,7 @@ export default function EntryDialog({ register, entry, copyOf, onClose, onSaved,
           { label: 'Date', value: entry.date },
           { label: entry.kind === 'returned' ? 'Repaid to' : 'From', value: entry.lender },
           { label: 'Receiver', value: entry.receiver },
-          { label: 'Comment', value: entry.comment, wide: true }
+          { label: 'Comment', value: entry.comment ? <RichComment text={entry.comment} /> : null, wide: true }
         ]} />
     );
   }
@@ -83,6 +84,7 @@ export default function EntryDialog({ register, entry, copyOf, onClose, onSaved,
             <MoneyInput className={inputCls} value={f.amount} onChange={v => setF(s => ({ ...s, amount: v }))} required autoComplete="off" />
           </Field>
         </div>
+        <div className="grid gap-3 sm:grid-cols-2">
         {askLender && (
           <Field label={f.kind === 'returned' ? 'Lender being repaid (they receive the money)' : 'Lender who gave the money'}>
             <Select className={inputCls} value={f.lender} required={!(entry && !entry.lender)}
@@ -97,7 +99,8 @@ export default function EntryDialog({ register, entry, copyOf, onClose, onSaved,
             <ComboInput value={f.receiver} onChange={v => { setTouched(true); setF(s => ({ ...s, receiver: v })); }} items={names} inputClassName={inputCls} placeholder="Pick or type a name" noun="name" />
           </Field>
         )}
-        <Field label="Comment"><textarea rows={3} className={inputCls} value={f.comment} onChange={set('comment')} maxLength={500} /></Field>
+        </div>
+        <Field label="Comment"><CommentBox rows={3} value={f.comment} onChange={set('comment')} maxLength={500} /></Field>
         <div className="flex flex-wrap gap-2">
           <button type="submit" className={btnPrimary} disabled={busy}>{busy ? 'Saving...' : 'Save'}</button>
           <button type="button" className={btnSecondary} onClick={onClose} disabled={busy}>Cancel</button>

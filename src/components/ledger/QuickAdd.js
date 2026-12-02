@@ -12,6 +12,7 @@ import { useCurrencies } from '../../hooks/CurrencyContext';
 import { SideSwitch, dirProps, btnSm, btnSmPrimary } from '../settings/ui';
 import MoneyInput from '../common/MoneyInput';
 import Select from '../common/Select';
+import { quantityPriceFromEntry } from '../../utils/entryQuantityPrice.mjs';
 
 // direction: fixed 'cr'/'dr', or null when the user picks. category: preset category name.
 const PRESETS = {
@@ -27,24 +28,26 @@ const PRESETS = {
 const GRID = 'grid grid-cols-2 gap-x-3';
 const byName = (list, name) => list.find(c => c.name.toLowerCase() === (name || '').toLowerCase());
 
-export default function QuickAdd({ preset: initialPreset, onClose }) {
+export default function QuickAdd({ preset: initialPreset, copyOf = null, onClose }) {
   const { label: curLabel } = useCurrencies();
   const { book, funds, categories, parties, notifyChanged, isClosedDate } = useLedger();
   const lastFundKey = `ledger.lastFund.${book.id}`;
-  const [preset, setPreset] = useState(PRESETS[initialPreset] ? initialPreset : 'Remittance');
+  const copyQP = copyOf ? quantityPriceFromEntry(copyOf) : null;
+  const copyPreset = copyOf ? (['Profit', 'Gift', 'Remittance'].find(n => n.toLowerCase() === (copyOf.categoryName || '').toLowerCase()) || 'Other') : null;
+  const [preset, setPreset] = useState(copyPreset || (PRESETS[initialPreset] ? initialPreset : 'Remittance'));
   const [date, setDate] = useState(todayISO());
-  const [fundId, setFundId] = useState('');
+  const [fundId, setFundId] = useState(copyOf ? copyOf.fundId : '');
   const [toFundId, setToFundId] = useState('');
   const [direction, setDirection] = useState('dr');
   const [categoryId, setCategoryId] = useState('');
-  const [party, setParty] = useState('');
+  const [party, setParty] = useState(copyOf?.partyName || '');
   const [amount, setAmount] = useState('');
-  const [quantity, setQuantity] = useState('1');
-  const [unitPrice, setUnitPrice] = useState('');
+  const [quantity, setQuantity] = useState(copyQP ? copyQP.quantityText : '1');
+  const [unitPrice, setUnitPrice] = useState(copyQP ? copyQP.unitPriceText : '');
   const [toAmount, setToAmount] = useState('');
   const [rate, setRate] = useState('');
   const [rateTouched, setRateTouched] = useState(false);
-  const [comment, setComment] = useState('');
+  const [comment, setComment] = useState(copyOf?.comment || '');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,6 +74,16 @@ export default function QuickAdd({ preset: initialPreset, onClose }) {
     setCategoryId(presetCatId);
     setDirection(presetDir);
   }, [preset, presetCatId, presetDir]);
+
+  // A duplicate keeps the picks of the entry it was copied from (set after the preset's own defaults).
+  const copyApplied = useRef(false);
+  useEffect(() => {
+    if (!copyOf || copyApplied.current) return;
+    copyApplied.current = true;
+    setCategoryId(copyOf.categoryId || '');
+    setDirection(copyOf.direction);
+    if (copyOf.rate != null) { setRate(String(copyOf.rate)); setRateTouched(true); }
+  }, [copyOf]);
 
   // Transfer target: any fund other than the source.
   useEffect(() => {
@@ -137,6 +150,8 @@ export default function QuickAdd({ preset: initialPreset, onClose }) {
       } else {
         const body = { date, fundId, direction, quantity: qp.quantity, unitPrice: qp.unitPrice, amount: minor };
         if (categoryId) body.categoryId = categoryId;
+        if (copyOf?.projectId) body.projectId = copyOf.projectId;
+        if (copyOf?.exclude) body.exclude = true;
         if (comment.trim()) body.comment = comment.trim();
         if (cfg.rate && rate.trim() !== '') {
           const r = Number(rate);
@@ -173,9 +188,9 @@ export default function QuickAdd({ preset: initialPreset, onClose }) {
   const showDirection = !isTransfer && !cfg.direction;
 
   return (
-    <Modal title="Add entry" onClose={onClose} bare>
-      <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3">
-        <h3 className="min-w-0 break-words text-xl font-semibold text-foreground" style={{ margin: 0 }}>Add entry</h3>
+    <Modal title={copyOf ? 'Duplicate entry' : 'Add entry'} onClose={onClose} bare>
+      <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3">
+        <h3 className="min-w-0 break-words text-xl font-semibold text-foreground" style={{ margin: 0 }}>{copyOf ? 'Duplicate entry' : 'Add entry'}</h3>
         <button type="button" aria-label="Close" onClick={onClose} className="btn shrink-0 px-2 py-1">&times;</button>
       </div>
       <form onSubmit={e => { e.preventDefault(); submit(false); }}>

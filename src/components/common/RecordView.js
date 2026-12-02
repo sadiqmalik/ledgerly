@@ -22,8 +22,9 @@ export function TagPills({ tags = [] }) {
 //   chips      small pills under the headline, for example ["Debit", "Excluded from totals"]
 //   rows       [{ label, value, wide }]: tiles; `wide` spans the whole row (long text such as a comment)
 //   children   anything else (attached documents, history)
+//   headerActions  icon buttons (IconButton placement="below") shown beside the × in the shaded header (edit, delete ...)
 //   actions    optional extra buttons (for example Duplicate); closing is the × in the header box
-export default function RecordView({ title, titleSuffix = null, headline, headlineHint, chips = [], tags = [], rows = [], children, actions, onClose }) {
+export default function RecordView({ title, titleSuffix = null, headline, headlineHint, chips = [], tags = [], rows = [], children, actions, headerActions, onClose }) {
   const shown = rows.filter(r => !empty(r.value));
   const tiles = shown.filter(r => !r.wide);
   const wide = shown.filter(r => r.wide);
@@ -32,12 +33,15 @@ export default function RecordView({ title, titleSuffix = null, headline, headli
   return (
     <Modal title={title} onClose={onClose} bare>
       <div className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3">
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3">
           <div className="min-w-0">
             <h3 className="break-words text-xl font-semibold text-foreground" style={{ margin: 0 }}>{title}{titleSuffix ? <> {titleSuffix}</> : null}</h3>
             <TagPills tags={tagList} />
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="btn shrink-0 px-2 py-1">&times;</button>
+          <div className="flex shrink-0 items-center gap-0.5">
+            {headerActions}
+            <button type="button" aria-label="Close" onClick={onClose} className="btn ml-1 shrink-0 px-2 py-1">&times;</button>
+          </div>
         </div>
         {!empty(headline) && (
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

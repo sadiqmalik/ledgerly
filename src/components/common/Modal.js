@@ -45,14 +45,15 @@ export default function Modal({ title, onClose, side = false, wide = false, smal
     };
     document.addEventListener('keydown', onKey);
     // The page behind stays still while a dialog is open (phones otherwise scroll it under the sheet).
+    // Several dialogs can be open at once and close in any order, so the page is unlocked only when the last one
+    // closes (restoring a remembered value per dialog left the page stuck at overflow:hidden).
     const body = document.body;
-    const prevOverflow = body.style.overflow;
-    body.style.overflow = 'hidden';
+    if (stack.length === 1) body.style.overflow = 'hidden';
     return () => {
-      body.style.overflow = prevOverflow;
       document.removeEventListener('keydown', onKey);
       const i = stack.indexOf(token);
       if (i >= 0) stack.splice(i, 1);
+      if (!stack.length) body.style.overflow = '';
       if (opener && typeof opener.focus === 'function' && document.contains(opener)) opener.focus();
     };
   }, []);
@@ -70,8 +71,8 @@ export default function Modal({ title, onClose, side = false, wide = false, smal
         onInput={() => { dirty.current = true; }}
         className={`bg-card text-card-foreground w-full min-w-0 max-h-[92dvh] overflow-y-auto overflow-x-hidden overscroll-contain p-4 md:p-5 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] rounded-t-2xl ${side ? 'md:max-w-md md:max-h-none md:rounded-none md:border-l md:border-border' : `${wide ? 'md:max-w-2xl' : small ? 'md:max-w-sm' : 'md:max-w-lg'} md:rounded-2xl`}`}>
         {!bare && (
-          <div className="sticky top-0 z-20 flex items-start justify-between gap-2 bg-card !-mx-4 !-mt-4 !px-4 !pt-4 !pb-2 !mb-3 md:!-mx-5 md:!-mt-5 md:!px-5 md:!pt-5">
-            <h2 className="min-w-0 break-words text-lg font-semibold leading-snug">{title}</h2>
+          <div className="sticky top-0 z-20 mb-4 flex items-start justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3">
+            <h2 className="min-w-0 break-words text-xl font-semibold leading-snug text-foreground" style={{ margin: 0 }}>{title}</h2>
             <button type="button" aria-label="Close" onClick={onClose} className="btn shrink-0 px-2 py-1">&times;</button>
           </div>
         )}

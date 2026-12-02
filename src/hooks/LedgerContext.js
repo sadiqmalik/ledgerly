@@ -62,7 +62,7 @@ export function LedgerProvider({ book, children }) {
   const timeZone = ledgerZone || browserZone();
 
   const notifyChanged = useCallback(() => setVersion(v => v + 1), []);
-  const openQuickAdd = useCallback((preset = 'Remittance') => { if (canQuickAdd) setQuickAdd({ preset }); }, [canQuickAdd]);
+  const openQuickAdd = useCallback((preset = 'Remittance', copyOf = null) => { if (canQuickAdd) setQuickAdd({ preset, copyOf }); }, [canQuickAdd]);
   const closeQuickAdd = useCallback(() => setQuickAdd(null), []);
   const openProfit = useCallback(() => { if (canQuickAdd) setProfitOpen(true); }, [canQuickAdd]);
   const closeProfit = useCallback(() => setProfitOpen(false), []);

@@ -16,6 +16,9 @@ const PATHS = {
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   layers: <><path d="m12 3 9 5-9 5-9-5 9-5z" /><path d="m3 13 9 5 9-5" /><path d="m3 17.5 9 5 9-5" /></>,
   eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  plus: <><path d="M12 5v14M5 12h14" /></>,
+  calc: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" /></>,
+  refund: <><path d="M7 7h11l-3-3" /><path d="M17 17H6l3 3" /></>,
   wallet: <><path d="M3 7a2 2 0 0 1 2-2h13v4" /><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z" /><circle cx="16" cy="14.5" r="1" /></>,
 };
 
@@ -31,10 +34,11 @@ const HINTS = {
   ban: 'Switch it off. Active sessions end at once.',
   check: 'Switch it back on.',
   unlock: 'Unlock it so it can be changed again.',
+  refund: 'Record a refund, or a balance that settles it.',
   eye: 'Show the code again. Written to the activity history.',
 };
 
-export default function IconButton({ icon, label, hint, onClick, tone = 'default', disabled = false, className = '' }) {
+export default function IconButton({ icon, label, hint, onClick, tone = 'default', disabled = false, className = '', placement = 'above' }) {
   // Hovering the icon, or reaching it with the keyboard, opens a small card (it closes when the mouse leaves, even
   // after a click, so two cards never overlap) with the action name and a line of detail (like the ledger's
   // shared badge); the label is also the accessible name.
@@ -45,7 +49,7 @@ export default function IconButton({ icon, label, hint, onClick, tone = 'default
         className={`peer ${base} ${tone === 'danger' ? 'hover:text-negative' : 'hover:text-foreground'} ${className}`}>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[icon]}</svg>
       </button>
-      <span role="tooltip" className="pointer-events-none invisible absolute bottom-full right-0 z-50 mb-1.5 w-60 rounded-lg border border-border bg-card p-3 text-left text-xs font-normal normal-case text-foreground opacity-0 shadow-lg transition-opacity peer-hover:visible peer-hover:opacity-100 peer-focus-visible:visible peer-focus-visible:opacity-100">
+      <span role="tooltip" className={`pointer-events-none invisible absolute ${placement === 'below' ? 'top-full mt-1.5' : 'bottom-full mb-1.5'} right-0 z-50 w-60 rounded-lg border border-border bg-card p-3 text-left text-xs font-normal normal-case text-foreground opacity-0 shadow-lg transition-opacity peer-hover:visible peer-hover:opacity-100 peer-focus-visible:visible peer-focus-visible:opacity-100`}>
         <span className={`block text-sm font-semibold ${tone === 'danger' ? 'text-negative' : ''}`}>{label}</span>
         {detail && <span className="mt-1 block text-muted-foreground">{detail}</span>}
       </span>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CommentBox, RichComment } from '../common/RichText';
 import Modal from '../common/Modal';
 import RefundEntry from '../common/RefundEntry';
 import { api } from '../../services/dataAPI';
@@ -112,7 +113,7 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
       { label: 'Party', value: entry.partyName },
       { label: 'Status', value: entry.status },
       { label: 'Paid date', value: entry.status === 'paid' ? entry.paidDate : '' },
-      { label: 'Comment', value: entry.comment, wide: true },
+      { label: 'Comment', value: entry.comment ? <RichComment text={entry.comment} /> : null, wide: true },
     ];
     return (
       <RecordView title="Entry" onClose={onClose}
@@ -145,20 +146,18 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
             currency={cur}
             totalMinor={totalPreview}
             inputClassName={inputCls}
-            layoutClassName="grid grid-cols-1 gap-4 sm:grid-cols-3"
+            layoutClassName="grid grid-cols-3 gap-3"
             renderField={({ label, children }) => <Field label={label}>{children}</Field>}
           />
-          <SideSwitch label="Credit (refund)" hint="On: credit, money coming back such as a refund. Off: debit, money spent on this project." offValue="dr" onValue="cr" value={f.direction} onChange={v => set('direction', v)} disabled={ro || busy} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="block text-sm font-medium text-foreground"><label htmlFor="project-entry-party" className="block">Party</label>
             <div className="mt-1"><PartyInput id="project-entry-party" value={party} onChange={setParty} parties={parties} disabled={ro || busy} /></div></div>
-          <Field label="Comment"><input className={inputCls} value={f.comment} onChange={e => set('comment', e.target.value)} /></Field>
           {metaKeys.map(k => (
             <Field key={k} label={labelOf(k)}>
               <input className={inputCls} value={f.meta[k] || ''} onChange={e => setF(s => ({ ...s, meta: { ...s.meta, [k]: e.target.value } }))} />
             </Field>
           ))}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Status">
+                      <Field label="Status">
               <Select className={inputCls} value={f.status} onChange={e => set('status', e.target.value)}>
                 <option value="pending">pending</option>
                 <option value="paid">paid</option>
@@ -168,7 +167,11 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
               <Field label="Paid date"><input type="date" min="1900-01-01" max="9999-12-31" className={inputCls} value={f.paidDate} onChange={e => set('paidDate', e.target.value)} /></Field>
             )}
           </div>
+          <Field label="Comment"><CommentBox rows={Math.min(8, Math.max(2, f.comment.split('\n').length + 1))} value={f.comment} onChange={e => set('comment', e.target.value)} disabled={ro || busy} /></Field>
+          <div className="space-y-3">
+          <SideSwitch label="Credit (refund)" hint="On: credit, money coming back such as a refund. Off: debit, money spent on this project." offValue="dr" onValue="cr" value={f.direction} onChange={v => set('direction', v)} disabled={ro || busy} />
           <Toggle label="Count in ledger totals" hint="Off keeps the entry as a record, dimmed, but leaves it out of the fund balance and all totals." checked={!f.exclude} onChange={v => set('exclude', !v)} />
+          </div>
         </fieldset>
         {editing && !ro && !entry.linkId && (
           <div className="flex flex-wrap gap-2">
