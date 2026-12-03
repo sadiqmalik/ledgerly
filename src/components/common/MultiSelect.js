@@ -16,7 +16,7 @@ export function useDismiss(ref, active, onClose) {
 
 // Filter button with a popover of checkboxes. value is an array of option values (plus NONE when noneLabel is set).
 // options: [{ value, label, group? }]. Esc closes, arrows move, space toggles. A bottom sheet on phones.
-export default function MultiSelect({ label, options, value, onChange, allLabel, noneLabel, searchable = true }) {
+export default function MultiSelect({ label, options, value, onChange, allLabel, noneLabel, searchable = true, triggerClass }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const root = useRef(null);
@@ -88,7 +88,7 @@ export default function MultiSelect({ label, options, value, onChange, allLabel,
     <div className="relative min-w-0" ref={root}>
       <button ref={btn} type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${summary}`}
         onClick={() => setOpen(o => !o)}
-        className={`w-full min-w-0 flex items-center justify-between gap-2 rounded-md border bg-background px-3 py-2 text-sm text-left ${value.length ? 'border-accent' : 'border-border'}`}>
+        className={triggerClass || `w-full min-w-0 flex items-center justify-between gap-2 rounded-md border bg-background px-3 py-2 text-sm text-left ${value.length ? 'border-accent' : 'border-border'}`}>
         <span className="truncate">{summary}</span><span aria-hidden="true" className="text-xs opacity-60">&#9662;</span>
       </button>
       {open && (

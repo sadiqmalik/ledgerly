@@ -401,7 +401,7 @@ The Ledger lists entries, one row per entry. It is the place to find, check and 
 ### Choosing the period
 
 1. **Year chips** show one chip per year, plus **All years**. Click a chip to see that year.
-2. For several years, switch on **Select several years**, or hold Ctrl (Windows) or Cmd (Mac) while you click. A lock on a chip means the year is closed.
+2. Years work as switches: each click adds or removes that year, so you can combine any years, including older ones from the **Earlier years** list. With none selected, all years show. A lock on a year means it is closed.
 3. **From / To** shows a date range instead of years.
 
 ### The main filters

@@ -3,7 +3,7 @@ import useProjectNames from '../../hooks/useProjectNames';
 import { useLedger } from '../../hooks/LedgerContext';
 import MultiSelect, { useDismiss } from '../common/MultiSelect';
 import PromptDialog from '../common/PromptDialog';
-import { Toggle } from '../settings/ui';
+import { Toggle, btnSm } from '../settings/ui';
 import LockIcon from './LockIcon';
 import { countActive, includePrevious, hasPeriodStart, loadViews, saveViews, serializeFilters } from './filterState';
 import Select from '../common/Select';
@@ -47,8 +47,8 @@ function Views({ bookId, filters, onApply }) {
   return (
     <div className="relative" ref={root}>
       <div className="flex gap-1">
-        <button type="button" className="btn" onClick={() => setNaming(true)}>Save view</button>
-        <button type="button" className="btn" aria-haspopup="menu" aria-expanded={open} onClick={() => { setViews(loadViews(bookId)); setOpen(o => !o); }}>Views &#9662;</button>
+        <button type="button" className={btnSm} onClick={() => setNaming(true)}>Save view</button>
+        <button type="button" className={btnSm} aria-haspopup="menu" aria-expanded={open} onClick={() => { setViews(loadViews(bookId)); setOpen(o => !o); }}>Views &#9662;</button>
       </div>
       {open && (
         <div role="menu" className="absolute right-0 z-40 mt-1 w-64 max-w-[90vw] rounded-lg border border-border bg-card shadow-lg py-1">
@@ -102,25 +102,48 @@ export default function LedgerFilters({ filters, onChange, onClear, onApplyView,
     return rest.length === KINDS.length - 1 ? [] : rest;
   };
   const set = k => e => onChange({ [k]: e.target.value });
-  const toggleYear = (y, multi) => {
+  // Years are plain toggles: each click adds or removes that year (none selected = all years).
+  const toggleYear = y => {
     const s = String(y);
-    if (multi) onChange({ year: filters.year.includes(s) ? filters.year.filter(x => x !== s) : [...filters.year, s].sort(), from: '', to: '' });
-    else onChange({ year: filters.year.length === 1 && filters.year[0] === s ? [] : [s], from: '', to: '' });
+    onChange({ year: filters.year.includes(s) ? filters.year.filter(x => x !== s) : [...filters.year, s].sort(), from: '', to: '' });
   };
-  const [multi, setMulti] = useState(false);
-  const chip = on => `btn px-3 py-1 ${on ? 'btn-primary' : ''}`;
+  // The three newest years are always visible; older ones live in the "Earlier" list, so the bar stays short as years pile up.
+  const SHOWN = 3;
+  const newest = [...allYears].sort((a, b) => Number(b) - Number(a)).slice(0, SHOWN).map(String);
+  const recentYears = allYears.filter(y => newest.includes(String(y)));
+  const olderYears = [...allYears].filter(y => !newest.includes(String(y))).sort((a, b) => Number(b) - Number(a));
+  const seg = on => `shrink-0 whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium transition-colors ${on ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`;
   const prevOn = includePrevious(filters);
   const canPrev = hasPeriodStart(filters);
 
   return (
     <div className="mb-3 space-y-2">
-      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Years">
-        {allYears.map(y => (
-          <button key={y} type="button" aria-pressed={filters.year.includes(String(y))} className={chip(filters.year.includes(String(y)))}
-            onClick={e => toggleYear(y, multi || e.ctrlKey || e.metaKey)}>{y}{closedYears.has(Number(y)) && <LockIcon year={y} className="ml-1 align-[-1px] !text-current opacity-70" />}</button>
-        ))}
-        <button type="button" aria-pressed={!filters.year.length} className={chip(!filters.year.length)} onClick={() => onChange({ year: [] })}>All</button>
-        <span className="ml-2" title="On: each year you click is added to the selection. Off: a click picks only that year. Ctrl or Cmd-click also adds."><Toggle compact label="Select several years" checked={multi} onChange={setMulti} /></span>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 max-w-full items-center gap-2">
+        <div className="inline-flex min-w-0 gap-0.5 overflow-x-auto rounded-lg border border-border bg-card p-0.5" role="group" aria-label="Years">
+          <button type="button" aria-pressed={!filters.year.length} className={seg(!filters.year.length)} onClick={() => onChange({ year: [] })}>All</button>
+          {recentYears.map(y => {
+            const on = filters.year.includes(String(y));
+            return (
+              <button key={y} type="button" aria-pressed={on} className={seg(on)} onClick={() => toggleYear(y)}>
+                {y}{closedYears.has(Number(y)) && <LockIcon year={y} className="ml-1 align-[-1px] !text-current opacity-70" />}
+              </button>
+            );
+          })}
+        </div>
+        {olderYears.length > 0 && (
+          <div className="shrink-0 rounded-lg border border-border bg-card p-0.5">
+            <MultiSelect label="Earlier years" allLabel="Earlier years" triggerClass={`${seg(filters.year.some(y => olderYears.map(String).includes(y)))} flex items-center gap-1.5`} searchable={olderYears.length > 8}
+              options={olderYears.map(y => ({ value: String(y), label: `${y}${closedYears.has(Number(y)) ? ' (closed)' : ''}` }))}
+              value={filters.year.filter(y => olderYears.map(String).includes(y))}
+              onChange={v => {
+                const keep = filters.year.filter(y => !olderYears.map(String).includes(y));
+                onChange({ year: [...keep, ...v].sort(), from: '', to: '' });
+              }} />
+          </div>
+        )}
+        </div>
+        <Views bookId={book.id} filters={filters} onApply={onApplyView} />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -164,10 +187,7 @@ export default function LedgerFilters({ filters, onChange, onClear, onApplyView,
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground" aria-live="polite">{active ? `${active} active filter${active > 1 ? 's' : ''}` : 'No filters'}</span>
-        <Views bookId={book.id} filters={filters} onApply={onApplyView} />
-      </div>
+      <div className="text-xs text-muted-foreground" aria-live="polite">{active ? `${active} active filter${active > 1 ? 's' : ''}` : 'No filters'}</div>
     </div>
   );
 }
