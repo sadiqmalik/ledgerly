@@ -196,34 +196,25 @@ export function Wallets({ groups, holders }) {
   );
 }
 
-// Memo funds are tracked only. Negatives are shown plainly, not as alarms.
+// Memo funds are tracked only. Always listed (like the Loans card): one row per fund with its balance, each opening that fund's entries.
 export function Memo({ groups }) {
-  const [open, setOpen] = useState(false);
   const list = groups ? groups.memo : [];
   return (
-    <Card title="Memo" id="d-memo"
-      action={groups && list.length > 0 && (
-        <span className="flex items-center gap-3">
-          <a href="#/ledger?kind=memo" className="text-sm underline">Entries</a>
-          <button type="button" className="btn px-2 py-1 text-sm" aria-expanded={open} aria-controls="d-memo-body" onClick={() => setOpen(o => !o)}>
-            {open ? 'Hide' : `Show (${list.length})`}
-          </button>
-        </span>
-      )}>
-      <p className="text-xs text-muted-foreground">Tracked separately; not part of your money.</p>
-      {!groups && <Skeleton lines={2} className="mt-2" />}
-      {groups && open && (
-        <table id="d-memo-body" className="mt-2 w-full text-sm">
-          <thead><tr className="border-b border-border text-left text-muted-foreground"><th className="py-1 font-medium">Name</th><th className="text-right font-medium">Balance</th></tr></thead>
-          <tbody>
+    <Card title="Memo" id="d-memo" action={<a href="#/memo" className="text-sm underline">All</a>}>
+      {!groups ? <Skeleton lines={2} /> : !list.length ? <Empty>No memo funds.</Empty> : (
+        <>
+          <p className="text-xs text-muted-foreground">Tracked separately; not part of your money.</p>
+          <ul style={{ listStyle: 'none' }} className="mt-2 divide-y divide-border border-t border-border">
             {list.map(f => (
-              <tr key={f.id} className="border-b border-border">
-                <td className="py-1.5">{f.name}</td>
-                <td className="text-right tabular-nums"><Amount minor={f.balance} currency={f.currency} /></td>
-              </tr>
+              <li key={f.id}>
+                <a href={`#/ledger?fund=${f.id}&year=all`} className="flex items-baseline justify-between gap-3 py-2 no-underline text-foreground hover:bg-muted/60">
+                  <span className="flex min-w-0 items-center gap-1.5"><FundDot color={f.color} /><span className="truncate text-sm font-medium">{f.name}</span></span>
+                  <span className="shrink-0 text-sm font-medium tabular-nums"><Amount minor={f.balance} currency={f.currency} /></span>
+                </a>
+              </li>
             ))}
-          </tbody>
-        </table>
+          </ul>
+        </>
       )}
     </Card>
   );
