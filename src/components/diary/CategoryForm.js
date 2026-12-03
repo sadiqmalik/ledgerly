@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CommentBox, RichComment } from '../common/RichText';
 import { api } from '../../services/dataAPI';
 import Modal from '../common/Modal';
 import { errorMessage } from '../common/format';
@@ -29,7 +30,7 @@ export default function CategoryForm({ base, category, notebookZone = null, onCl
       <form onSubmit={submit} className="space-y-3">
         {error && <p role="alert" className="text-sm text-negative">{error}</p>}
         <Field label="Name"><input className={inputCls} value={f.name} onChange={e => setF(s => ({ ...s, name: e.target.value }))} required maxLength={80} autoFocus placeholder="A person or a topic, for example Car" /></Field>
-        <Field label="Main note (optional)"><textarea rows={4} className={inputCls} value={f.description} onChange={e => setF(s => ({ ...s, description: e.target.value }))} maxLength={2000} placeholder="Shown at the top of the category" /></Field>
+        <Field label="Main note (optional)"><CommentBox rows={4} value={f.description} onChange={e => setF(s => ({ ...s, description: e.target.value }))} maxLength={2000} placeholder="Shown at the top of the category" /></Field>
         <Field label="Time zone"><ZoneSelect value={f.timeZone} onChange={v => setF(s => ({ ...s, timeZone: v }))} inherited={inherited} disabled={busy} /></Field>
         <Toggle label="Show entries in columns" hint="On: side by side in columns. Off: one under another in rows." checked={f.layout === 'columns'} onChange={() => setF(s => ({ ...s, layout: s.layout === 'columns' ? 'rows' : 'columns' }))} disabled={busy} />
         <div className="flex gap-2">

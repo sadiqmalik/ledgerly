@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { CommentBox, RichComment } from '../common/RichText';
 import { api } from '../../services/dataAPI';
 import useHashRoute from '../../hooks/useHashRoute';
 import usePageName from '../../utils/pageNames';
@@ -69,7 +70,7 @@ export default function Notebooks() {
                 <h2 className="flex min-w-0 items-center gap-1.5 text-lg font-semibold"><span className="min-w-0 truncate">{nb.name}</span>{nb.bookName ? <SharedBadge kind="notebook" ledgerNames={nb.ledgerNames} /> : <PrivateBadge />}</h2>
                 {!nb.canEdit && <span className={`${pill} shrink-0`}>view only</span>}
               </div>
-              {nb.description && <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-sm text-muted-foreground">{nb.description}</p>}
+              {nb.description && <RichComment text={nb.description} className="mt-1 line-clamp-3 text-sm text-muted-foreground" />}
               <p className="text-xs text-muted-foreground">{nb.categoryCount} {nb.categoryCount === 1 ? 'category' : 'categories'} · {nb.dateCount} {nb.dateCount === 1 ? 'date' : 'dates'} · {nb.noteCount} {nb.noteCount === 1 ? 'note' : 'notes'}</p>
               <StampFooter createdAt={nb.createdAt} updatedAt={nb.updatedAt} />
             </a>

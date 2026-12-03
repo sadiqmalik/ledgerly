@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { CommentBox, RichComment } from '../common/RichText';
 import { api } from '../../services/dataAPI';
 import Modal from '../common/Modal';
 import CurrencySelect from '../common/CurrencySelect';
@@ -80,7 +81,7 @@ export default function RegisterDialog({ register, copyOf, onClose, onSaved, rea
           { label: 'Borrower', value: register.borrower },
           { label: 'Currency', value: register.currency },
           { label: 'Ledger', value: (register.ledgerNames || []).join(', ') || books.find(b => b.id === register.bookId)?.name },
-          { label: 'Description', value: register.description, wide: true }
+          { label: 'Description', value: register.description ? <RichComment text={register.description} /> : null, wide: true }
         ]} />
     );
   }
@@ -92,7 +93,7 @@ export default function RegisterDialog({ register, copyOf, onClose, onSaved, rea
         <Field label="Name"><input className={inputCls} value={f.name} onChange={set('name')} required maxLength={120} /></Field>
         <Field label="Borrower (who took the loan)"><NamesInput value={f.borrower} onChange={v => setF(s => ({ ...s, borrower: v }))} items={names} inputClassName={inputCls} placeholder="Pick or type a name" /></Field>
         <Field label="Lender (who gave it)"><NamesInput value={f.lender} onChange={v => setF(s => ({ ...s, lender: v }))} items={names} inputClassName={inputCls} placeholder="Pick or type a name" /></Field>
-        <Field label="Description"><textarea rows={3} className={inputCls} value={f.description} onChange={set('description')} maxLength={500} /></Field>
+        <Field label="Description"><CommentBox rows={3} value={f.description} onChange={set('description')} maxLength={500} /></Field>
         <Field label="Main ledger">
           <Select className={inputCls} value={f.bookId} onChange={e => setF(s => ({ ...s, bookId: e.target.value }))} aria-label="Main ledger">
             <option value="">No ledger (shown under every ledger)</option>

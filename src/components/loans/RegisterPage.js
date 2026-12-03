@@ -1,4 +1,5 @@
 import SharedBadge from '../common/SharedBadge';
+import { CommentBox, RichComment } from '../common/RichText';
 import { StampFooter } from '../common/Stamp';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
@@ -168,7 +169,7 @@ export default function RegisterPage({ registerId }) {
             <div className="min-w-0">
               <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold"><span className="min-w-0 break-words">{reg.name}</span><RoleBadge role={reg.role} /><SharedBadge kind="loan" ledgerNames={reg.ledgerNames} all={!reg.bookId} />{settled && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Settled</span>}{(account?.accessCode ? [] : (reg.ledgerNames || [])).map(n => <span key={n} className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground">{n}</span>)}</h2>
               <p className="text-sm text-muted-foreground">{reg.lender} &rarr; {reg.borrower}</p>
-              {reg.description && <p className="mt-2 max-w-prose text-sm">{reg.description}</p>}
+              {reg.description && <RichComment text={reg.description} className="mt-2 max-w-prose text-sm" />}
             </div>
             {admin && (
               <div className="flex flex-wrap gap-2">

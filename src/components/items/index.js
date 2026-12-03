@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CommentBox, RichComment } from '../common/RichText';
 import itemAPI from '../../services/itemAPI';
 import { useLedger } from '../../hooks/LedgerContext';
 import Modal from '../common/Modal';
@@ -97,7 +98,7 @@ function ItemForm({ bookId, item, copyOf, locations, linkable, movable = [], onC
         <Field label="Owner">
           <input className={inputCls} value={f.owner} onChange={set('owner')} maxLength={200} placeholder="Who it belongs to" />
         </Field>
-        <Field label="Comment"><textarea rows={3} className={inputCls} value={f.comment} onChange={set('comment')} maxLength={4000} /></Field>
+        <Field label="Comment"><CommentBox rows={3} value={f.comment} onChange={set('comment')} maxLength={4000} /></Field>
         <div className="flex gap-2">
           <button type="submit" className={btnPrimary} disabled={busy}>{busy ? 'Saving...' : 'Save'}</button>
           <button type="button" className={btnSecondary} onClick={onClose} disabled={busy}>Cancel</button>
@@ -251,30 +252,22 @@ export default function ItemTracker() {
       {items && !shown.length && <p className="text-sm text-muted-foreground">No items.</p>}
 
       {shown.length > 0 && (
-        <div className="grid items-stretch gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
+        <div className="grid items-stretch gap-2.5 grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]">
           {shown.map(i => (
             <div key={i.id} role="button" tabIndex={0}
               onClick={() => setViewing(i)}
               onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setViewing(i); } }}
-              className="flex h-full min-w-0 cursor-pointer flex-col rounded-xl border border-border bg-card p-4 text-sm text-foreground hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <div className="flex min-w-0 flex-wrap items-center gap-2"><h2 className="min-w-0 break-words text-lg font-semibold">{i.name}</h2><SharedBadge kind="item" ledgerNames={i.ledgerNames} /></div>
+              className="flex h-full min-w-0 cursor-pointer flex-col rounded-xl border border-border bg-card px-3 py-2.5 text-foreground hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <div className="flex min-w-0 flex-wrap items-center gap-2"><h2 className="min-w-0 break-words text-base font-semibold">{i.name}</h2><SharedBadge kind="item" ledgerNames={i.ledgerNames} /></div>
               {(i.locationName || i.owner || i.sharedFrom) && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {i.sharedFrom && !account?.accessCode && <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs"><span className="text-muted-foreground">From</span><span className="min-w-0 truncate font-medium text-foreground">{i.sharedFrom}</span></span>}
-                  {i.locationName && <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs"><span className="text-muted-foreground">Location</span><span className="min-w-0 truncate font-medium text-foreground">{i.locationName}{i.place ? ` \u00B7 ${i.place}` : ''}</span></span>}
-                  {i.owner && <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent/10 px-2.5 py-1 text-xs"><span className="text-muted-foreground">Owner</span><span className="min-w-0 truncate font-medium text-foreground">{i.owner}</span></span>}
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {i.sharedFrom && !account?.accessCode && <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs"><span className="text-muted-foreground">From</span><span className="min-w-0 truncate font-medium text-foreground">{i.sharedFrom}</span></span>}
+                  {i.locationName && <span title="Location" className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-muted px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg><span className="min-w-0 truncate">{i.locationName}{i.place ? ` \u00B7 ${i.place}` : ''}</span></span>}
+                  {i.owner && <span title="Owner" className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-accent/10 px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg><span className="min-w-0 truncate">{i.owner}</span></span>}
                 </div>
               )}
-              {i.comment && <p className="mt-2 whitespace-pre-wrap break-words border-t border-border pt-2 text-sm text-muted-foreground">{i.comment}</p>}
-              <div className="mt-auto">
-                {canEdit && (
-                  <span className="flex flex-wrap items-center justify-end gap-2 pt-3" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
-                    <IconButton icon="copy" label="Duplicate" onClick={() => setEditing({ copy: i })} />
-                    {!i.sharedFrom && <IconButton icon="delete" label="Delete" tone="danger" onClick={() => setPendingItem(i)} />}
-                  </span>
-                )}
-                <StampFooter createdAt={i.createdAt} updatedAt={i.updatedAt} />
-              </div>
+              {i.comment && <RichComment text={i.comment} className="mt-1.5 line-clamp-3 text-xs text-muted-foreground" />}
+              <div className="mt-auto"><StampFooter createdAt={i.createdAt} updatedAt={i.updatedAt} /></div>
             </div>
           ))}
         </div>
@@ -286,7 +279,7 @@ export default function ItemTracker() {
           rows={[
             { label: 'Location', value: viewing.locationName ? `${viewing.locationName}${viewing.place ? ` \u00B7 ${viewing.place}` : ''}` : '' },
             { label: 'Owner', value: viewing.owner },
-            { label: 'Comment', value: viewing.comment, wide: true },
+            { label: 'Comment', value: viewing.comment ? <RichComment text={viewing.comment} /> : null, wide: true },
           ]}
           headerActions={canEdit && (
             <>

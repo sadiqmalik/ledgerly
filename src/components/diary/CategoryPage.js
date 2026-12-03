@@ -1,4 +1,5 @@
 import { StampFooter } from '../common/Stamp';
+import { CommentBox, RichComment } from '../common/RichText';
 import React, { useEffect, useState } from 'react';
 import { api } from '../../services/dataAPI';
 import ConfirmDialog from '../common/ConfirmDialog';
@@ -47,7 +48,7 @@ export default function CategoryPage({ base, nbId, category, canEdit, notebookLo
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="flex flex-wrap items-center gap-2 break-words text-xl font-semibold text-foreground">{category.name}{(category.locked || notebookLocked) && (!canEdit || notebookLocked) && <LockedChip />}</h2>
-            {category.description && <p className="mt-2 max-w-prose whitespace-pre-wrap break-words text-sm">{category.description}</p>}
+            {category.description && <RichComment text={category.description} className="mt-2 max-w-prose text-sm" />}
           </div>
           {canEdit && (
             <div className="flex flex-wrap items-center gap-1.5">

@@ -3,7 +3,7 @@ import { api } from '../../services/dataAPI';
 import Modal from '../common/Modal';
 import ComboInput from '../common/ComboInput';
 import { errorMessage } from '../common/format';
-import { RichText, RichTextEditor } from './RichText';
+import { CommentBox, RichComment } from '../common/RichText';
 import { inputCls, btnPrimary, btnSecondary, btnDanger, Field, Toggle } from '../settings/ui';
 import { asItems, spanText, EntryMarks, ZoneLine, NowLine, useAppZone, inheritedFrom, fromText, ZoneSelect, ColorPicker } from './shared';
 import { nowInZone } from '../../utils/timeZones';
@@ -96,7 +96,7 @@ export default function NoteForm({ base, note, copyOf, preset, projects, categor
         {note.message && (
           <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
             <div className="text-xs text-muted-foreground">{note.kind === 'date' ? 'Small note' : 'Message'}</div>
-            <RichText text={note.message} className="text-sm" />
+            <RichComment text={note.message} className="text-sm" />
           </div>
         )}
         <ZoneLine note={note} appZone={appZone} divider />
@@ -138,7 +138,7 @@ export default function NoteForm({ base, note, copyOf, preset, projects, categor
           </div>
         )}
         <Field label={isDate ? 'What is the date for?' : 'Title'}><input className={inputCls} value={f.title} onChange={set('title')} required maxLength={200} placeholder={isDate ? 'Anniversary, first cleaning, bought the car' : 'What is this about?'} /></Field>
-        <Field label={isDate ? 'Small note' : 'Message'}><RichTextEditor rows={isDate ? 3 : 5} value={f.message} onChange={v => setF(s => ({ ...s, message: v }))} placeholder={isDate ? 'Anything worth remembering about it' : 'The note, thought or message to remember'} /></Field>
+        <Field label={isDate ? 'Small note' : 'Message'}><CommentBox rows={isDate ? 3 : 5} maxLength={8000} value={f.message} onChange={set('message')} placeholder={isDate ? 'Anything worth remembering about it' : 'The note, thought or message to remember'} /></Field>
  
         {isDate && (
           <Toggle label="Repeats every year" checked={f.repeatYearly} onChange={() => setF(s => ({ ...s, repeatYearly: !s.repeatYearly }))} disabled={busy}

@@ -21,7 +21,7 @@ export function RichComment({ text, className = '' }) {
 }
 
 // A comment box with a small B / I bar. Ctrl/Cmd+B and +I work too; Enter starts a new line.
-export function CommentBox({ id, value, onChange, disabled, rows = 2, maxLength }) {
+export function CommentBox({ id, value, onChange, disabled, rows = 2, maxLength, placeholder }) {
   const ref = useRef(null);
   const wrap = mark => {
     const el = ref.current;
@@ -44,7 +44,7 @@ export function CommentBox({ id, value, onChange, disabled, rows = 2, maxLength 
         <button type="button" className={`${btnSm} !px-2 italic`} disabled={disabled} title="Italic (select text first)" aria-label="Italic" onClick={() => wrap('*')}>I</button>
         <button type="button" className={`${btnSm} !px-2 line-through`} disabled={disabled} title="Strike-through (select text first, Ctrl/Cmd+Shift+X)" aria-label="Strike-through" onClick={() => wrap('~~')}>S</button>
       </div>
-      <textarea id={id} ref={ref} rows={rows} value={value} maxLength={maxLength} disabled={disabled} onChange={onChange} onKeyDown={key} className="block w-full" style={{ width: '100%', resize: 'vertical' }} />
+      <textarea id={id} ref={ref} rows={rows} value={value} maxLength={maxLength} disabled={disabled} placeholder={placeholder} onChange={onChange} onKeyDown={key} className="block w-full" style={{ width: '100%', resize: 'vertical' }} />
     </div>
   );
 }

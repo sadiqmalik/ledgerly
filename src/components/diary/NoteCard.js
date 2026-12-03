@@ -1,7 +1,7 @@
 import { StampFooter } from '../common/Stamp';
 import React from 'react';
 import { btnSecondary, btnDanger } from '../settings/ui';
-import { RichText } from './RichText';
+import { RichComment } from '../common/RichText';
 import { pill, colorEdge, CalendarIcon, stampText, spanText, LockIcon, EntryMarks, useAppZone } from './shared';
 import IconButton from '../common/IconButton';
 
@@ -29,7 +29,7 @@ export default function NoteCard({ note: n, canEdit, onEdit, onDuplicate, onTogg
         {n.fromName && <span>From <span className="font-medium text-foreground">{n.fromName}</span></span>}
         {n.toName && <span>For <span className="font-medium text-foreground">{n.toName}</span></span>}
       </div>
-      {n.message && <RichText text={n.message} className="mt-2 text-sm" />}
+      {n.message && <RichComment text={n.message} className="mt-2 text-sm" />}
       <StampFooter createdAt={n.createdAt} updatedAt={n.updatedAt} />
       <div className="flex flex-wrap items-center gap-2 pt-2">
         {canEdit && !n.effectiveLocked && (

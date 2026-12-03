@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CommentBox, RichComment } from '../common/RichText';
 import { api } from '../../services/dataAPI';
 import { useAuth } from '../../auth/AuthContext';
 import { useBooks } from '../../hooks/BooksContext';
@@ -53,7 +54,7 @@ export default function NotebookForm({ notebook, onClose, onSaved, onDeleted }) 
       <form onSubmit={submit} className="space-y-3">
         {error && <p role="alert" className="text-sm text-negative">{error}</p>}
         <Field label="Name"><input className={inputCls} value={f.name} onChange={e => setF(s => ({ ...s, name: e.target.value }))} required maxLength={80} autoFocus placeholder="For example Family or Car" /></Field>
-        <Field label="Description (optional)"><textarea rows={3} className={inputCls} value={f.description} onChange={e => setF(s => ({ ...s, description: e.target.value }))} maxLength={2000} /></Field>
+        <Field label="Description (optional)"><CommentBox rows={3} value={f.description} onChange={e => setF(s => ({ ...s, description: e.target.value }))} maxLength={2000} /></Field>
         <Field label="Time zone"><ZoneSelect value={f.timeZone} onChange={v => setF(s => ({ ...s, timeZone: v }))} inherited={inherited} disabled={busy || viewOnly} /></Field>
         <Field label="Linked ledger">
           <Select className={inputCls} value={f.bookId} onChange={e => setF(s => ({ ...s, bookId: e.target.value, extra: s.extra.filter(x => x !== e.target.value) }))} disabled={!canLink || viewOnly || busy} aria-label="Linked ledger">

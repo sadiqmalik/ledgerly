@@ -518,7 +518,7 @@ The entry panel opens only for editors, and only for entries in a year that is s
 2. **Categories** inside a notebook: a person or topic such as "Family" or "Car".
 3. **Entries** inside a category: notes and important dates.
 
-**Formatting a note.** The message box has a small bar: **B** bold, *I* italic, ~~S~~ strikethrough and a bullet list (also Ctrl or Cmd with B and I). Select text and press a button, or press it again to take the formatting off. It is stored as plain text (`**bold**`, `*italic*`, `~~strike~~`, `- ` for bullets) and shown formatted on the card; older notes are unchanged.
+**Formatting text.** Every free-text box (entry comments, notes, item and document comments, loan descriptions, notebook and category notes) has the same small bar: **B** bold, *I* italic and ~~S~~ strikethrough (also Ctrl or Cmd with B and I). Select text and press a button. It is stored as plain text (`**bold**`, `*italic*`, `~~strike~~`) and shown formatted everywhere; older text is unchanged.
 
 The Notebook page lists the open ledger's notebooks plus your private ones (linked to no ledger). A notebook linked to another ledger appears only when you switch to that ledger. **New notebook** starts linked to the open ledger.
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CommentBox, RichComment } from '../common/RichText';
 import { api } from '../../services/dataAPI';
 import ConfirmDialog from '../common/ConfirmDialog';
 import MultiSelect from '../common/MultiSelect';
@@ -157,7 +158,7 @@ export default function NotebookPage({ nbId, catId, notebook, reloadNotebooks })
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="flex flex-wrap items-center gap-2 break-words text-xl font-semibold text-foreground">{notebook.name}{notebook.locked && !canEdit && <LockedChip />}{notebook.bookName ? <SharedBadge kind="notebook" ledgerNames={notebook.ledgerNames} /> : <PrivateBadge />}</h2>
-            {notebook.description && <p className="mt-1 max-w-prose whitespace-pre-wrap break-words text-sm">{notebook.description}</p>}
+            {notebook.description && <RichComment text={notebook.description} className="mt-1 max-w-prose text-sm" />}
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
               {!canEdit && <span className="rounded-full bg-muted px-2 py-0.5">View only</span>}
             </p>
@@ -192,7 +193,7 @@ export default function NotebookPage({ nbId, catId, notebook, reloadNotebooks })
                     <h2 className="min-w-0 truncate text-lg font-semibold leading-6">{c.name}</h2>
                     {c.locked && <span className="flex shrink-0 items-center"><LockIcon /></span>}
                   </div>
-                  {c.description && <p className="mt-2 line-clamp-3 whitespace-pre-wrap break-words text-sm text-muted-foreground">{c.description}</p>}
+                  {c.description && <RichComment text={c.description} className="mt-2 line-clamp-3 text-sm text-muted-foreground" />}
                   <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                     {[['date', c.dateCount, 'date', 'dates'], ['note', c.noteCount, 'note', 'notes']].map(([k, n, one, many], i) => {
                       const kd = (c.kinds || {})[k] || { starred: 0, colors: {} };

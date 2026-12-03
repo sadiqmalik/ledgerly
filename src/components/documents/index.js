@@ -1,4 +1,5 @@
 import PartyChip from '../common/PartyChip';
+import { CommentBox, RichComment } from '../common/RichText';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../services/dataAPI';
 import { useLedger } from '../../hooks/LedgerContext';
@@ -134,7 +135,7 @@ function DocForm({ bookId, doc, copyOf, projects, parties, types, doctors, hospi
             {entries.length < 50 && <EntryPicker bookId={bookId} excludeIds={entries.map(x => x.id)} onPick={e => setEntries(l => [...l, e])} />}
           </div>
         </div>
-        <Field label="Comment"><textarea rows={2} className={inputCls} value={f.comment} onChange={set('comment')} /></Field>
+        <Field label="Comment"><CommentBox rows={2} value={f.comment} onChange={set('comment')} /></Field>
         <Field label={doc?.hasFile ? 'Replace file (PDF or image, max 10 MB)' : 'File (PDF or image, max 10 MB)'}>
           <FilePicker file={file} onChange={setFile} accept="application/pdf,image/*,.heic" disabled={busy} hint="PDF or image. Drop a file here or choose one" />
         </Field>
@@ -229,7 +230,7 @@ export default function Documents() {
                 {d.partyName && <PartyChip partyId={d.partyId} name={d.partyName} />}
                 {projLink(d) && <span>{projLink(d)}</span>}
               </div>
-              {d.comment && <p className="mt-2 whitespace-pre-wrap break-words text-muted-foreground">{d.comment}</p>}
+              {d.comment && <RichComment text={d.comment} className="mt-2 line-clamp-3 text-sm text-muted-foreground" />}
               {!!d.entries?.length && (
                 <div className="mt-2 flex min-w-0 flex-wrap gap-1.5 text-xs" onClick={e => e.stopPropagation()}>
                   {d.entries.map(e => (
@@ -265,7 +266,7 @@ export default function Documents() {
             { label: 'Hospital', value: viewing.hospital },
             { label: 'Person', value: viewing.partyName },
             { label: 'Project', value: projLink(viewing) },
-            { label: 'Comment', value: viewing.comment, wide: true },
+            { label: 'Comment', value: viewing.comment ? <RichComment text={viewing.comment} /> : null, wide: true },
           ]}
           headerActions={canEdit && (
             <>
