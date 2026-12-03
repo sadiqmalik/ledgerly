@@ -15,6 +15,7 @@ import Select from '../common/Select';
 import FilePicker from '../common/FilePicker';
 import { StampFooter } from '../common/Stamp';
 import IconButton from '../common/IconButton';
+import RecordView from '../common/RecordView';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -157,6 +158,7 @@ export default function Documents() {
   const [every, setEvery] = useState([]); // unfiltered list, for doctor and hospital suggestions
   const [filt, setFilt] = useState({ project: [], type: [], q: '', from: '', to: '' });
   const [editing, setEditing] = useState(null); // null | {} (new) | doc
+  const [viewing, setViewing] = useState(null); // doc shown read-only; its pencil opens the form
   const [pendingDelete, setPendingDelete] = useState(null); // doc awaiting confirmation, else null
   const [deleting, setDeleting] = useState(false);
   const [n, setN] = useState(0);
@@ -213,10 +215,10 @@ export default function Documents() {
       {!!rows?.length && (
         <div className="grid items-stretch gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]">
           {rows.map(d => (
-            <div key={d.id} role={canEdit ? 'button' : undefined} tabIndex={canEdit ? 0 : undefined}
-              onClick={canEdit ? () => setEditing(d) : undefined}
-              onKeyDown={canEdit ? e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setEditing(d); } } : undefined}
-              className={`flex h-full min-w-0 flex-col rounded-xl border border-border bg-card p-4 text-sm text-foreground ${canEdit ? 'cursor-pointer hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent' : ''}`}>
+            <div key={d.id} role="button" tabIndex={0}
+              onClick={() => setViewing(d)}
+              onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setViewing(d); } }}
+              className="flex h-full min-w-0 cursor-pointer flex-col rounded-xl border border-border bg-card p-4 text-sm text-foreground hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="min-w-0 break-words text-lg font-semibold">{d.title}</h2>
                 {d.type && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{d.type}</span>}
@@ -254,6 +256,39 @@ export default function Documents() {
         </div>
       )}
 
+      {viewing && (
+        <RecordView title={viewing.title} onClose={() => setViewing(null)} tags={[viewing.type]}
+          rows={[
+            { label: 'Date', value: viewing.date },
+            { label: 'Received', value: viewing.receivedOn },
+            { label: 'Doctor', value: viewing.doctor },
+            { label: 'Hospital', value: viewing.hospital },
+            { label: 'Person', value: viewing.partyName },
+            { label: 'Project', value: projLink(viewing) },
+            { label: 'Comment', value: viewing.comment, wide: true },
+          ]}
+          headerActions={canEdit && (
+            <>
+              <IconButton icon="edit" label="Edit" placement="below" onClick={() => { setEditing(viewing); setViewing(null); }} />
+              <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => { setEditing({ copy: viewing }); setViewing(null); }} />
+              <IconButton icon="delete" label="Delete" tone="danger" placement="below" onClick={() => { setPendingDelete(viewing); setViewing(null); }} />
+            </>
+          )}>
+          {!!viewing.entries?.length && (
+            <div className="flex min-w-0 flex-wrap gap-1.5 text-xs">
+              {viewing.entries.map(e => (
+                <a key={e.id} href={`#/ledger?year=all&from=${e.date}&to=${e.date}`} title="Show in the ledger"
+                  className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-muted-foreground hover:underline">
+                  <span className="truncate">{e.date}{e.partyName ? ` ${e.partyName}` : ''}</span>
+                  <Amount minor={e.amount} currency={e.currency} tone={e.direction} />
+                </a>
+              ))}
+            </div>
+          )}
+          {fileLink(viewing) && <div className="min-w-0 max-w-full text-sm">{fileLink(viewing)}</div>}
+          <StampFooter createdAt={viewing.createdAt} updatedAt={viewing.updatedAt} />
+        </RecordView>
+      )}
       {editing && (
         <DocForm bookId={book.id} doc={editing.id ? editing : null} copyOf={editing.copy} projects={projects} parties={parties} types={types}
           doctors={distinct(every, 'doctor')} hospitals={distinct(every, 'hospital')}

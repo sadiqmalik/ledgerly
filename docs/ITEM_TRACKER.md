@@ -6,6 +6,8 @@ Locations are a reusable list per book. Each has a name (unique within the book,
 
 ## Using it
 
+In **Add item** (and Edit item) the **Location** and **Country or place** boxes work like the entry boxes: type to search the existing list and pick one, or type a new name and it is added as a new location (with the place you typed) when you save the item. Picking an existing location shows its place.
+
 Open **Item tracker** in the sidebar (Files). **Locations** manages the list; **Add item** records an item. A location that still has items cannot be deleted. Search matches name, comment, location, place and owner. Viewers only read; editors and admins add, change and delete. Switching books clears the page. An item can be shared into other ledgers (**Also share with**): people there can read it, but any change, delete or move is allowed only in its main ledger (the API answers 409 elsewhere). Moving the main ledger uses `moveToLedgerId`, needs Admin in both ledgers and clears the location. Access-code sessions see no sharing details.
 
 ## API

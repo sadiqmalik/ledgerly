@@ -14,6 +14,8 @@ import { useAuth } from '../../auth/AuthContext';
 import { canAccess } from '../../auth/roles';
 import { hasResource, forBook } from '../../auth/resources.mjs';
 import IconButton from '../common/IconButton';
+import ComboInput from '../common/ComboInput';
+import RecordView from '../common/RecordView';
 
 const stamp = iso => (iso ? new Date(iso).toLocaleString() : '');
 
@@ -24,8 +26,13 @@ function ItemForm({ bookId, item, copyOf, locations, linkable, movable = [], onC
   const isMain = !item || item.mainLedgerId === bookId;
   const fromOther = Boolean(copyOf && copyOf.mainLedgerId !== bookId);
   const [f, setF] = useState({
-    name: src?.name || '', comment: src?.comment || '', locationId: fromOther ? '' : src?.locationId || '', owner: src?.owner || ''
+    name: src?.name || '', comment: src?.comment || '', owner: src?.owner || ''
   });
+  // Location and place are plain text: an existing location is picked, a new name is created on save (with its place).
+  const startLoc = fromOther ? null : locations.find(l => l.id === src?.locationId) || null;
+  const [locText, setLocText] = useState(startLoc?.name || '');
+  const [placeText, setPlaceText] = useState(startLoc?.place || '');
+  const matched = locations.find(l => l.name.toLowerCase() === locText.trim().toLowerCase()) || null;
   const [extras, setExtras] = useState(() => (fromOther ? [] : (src?.ledgerIds || []).filter(x => x !== bookId && linkable.some(o => o.value === x))));
   const [moveTo, setMoveTo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,11 +42,17 @@ function ItemForm({ bookId, item, copyOf, locations, linkable, movable = [], onC
   const submit = async e => {
     e.preventDefault();
     if (!f.name.trim()) { setError('Enter an item name.'); return; }
-    const body = { name: f.name.trim(), comment: f.comment.trim() || null, locationId: f.locationId || null, owner: f.owner.trim() || null };
-    if (!isMain) delete body.locationId; else body.extraLedgerIds = extras;
-    if (item && isMain && moveTo) { body.moveToLedgerId = moveTo; body.locationId = null; body.extraLedgerIds = extras.filter(x => x !== moveTo); }
+    const body = { name: f.name.trim(), comment: f.comment.trim() || null, owner: f.owner.trim() || null };
+    if (isMain) body.extraLedgerIds = extras;
     setBusy(true);
     try {
+      if (isMain && !(item && moveTo)) {
+        // A known name picks that location; a new name creates it first (with its place).
+        if (!locText.trim()) body.locationId = null;
+        else if (matched) body.locationId = matched.id;
+        else body.locationId = (await itemAPI.createLocation(bookId, { name: locText.trim(), place: placeText.trim() || null })).id;
+      }
+      if (item && isMain && moveTo) { body.moveToLedgerId = moveTo; body.locationId = null; body.extraLedgerIds = extras.filter(x => x !== moveTo); }
       if (item) await itemAPI.updateItem(bookId, item.id, body); else await itemAPI.createItem(bookId, body);
       onSaved();
     } catch (err) { setError(errorMessage(err)); setBusy(false); }
@@ -51,12 +64,16 @@ function ItemForm({ bookId, item, copyOf, locations, linkable, movable = [], onC
         {error && <p role="alert" className="text-sm text-negative">{error}</p>}
         <Field label="Item"><input className={inputCls} value={f.name} onChange={set('name')} required maxLength={200} /></Field>
         {isMain ? (
-          <Field label="Location">
-            <Select className={inputCls} value={f.locationId} onChange={set('locationId')}>
-              <option value="">(none)</option>
-              {locations.map(l => <option key={l.id} value={l.id}>{l.name}{l.place ? ` (${l.place})` : ''}</option>)}
-            </Select>
-          </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Location">
+              <ComboInput value={locText} onChange={setLocText} items={locations.map(l => ({ id: l.id, name: l.name }))} inputClassName={inputCls}
+                onPick={name => { const l = locations.find(x => x.name === name); if (l) setPlaceText(l.place || ''); }} placeholder="Pick or type a new one" noun="location" />
+            </Field>
+            <Field label="Country or place">
+              <ComboInput value={matched ? (matched.place || "") : placeText} onChange={setPlaceText} disabled={Boolean(matched)} inputClassName={inputCls}
+                items={[...new Set(locations.map(l => l.place).filter(Boolean))].map(n => ({ id: n, name: n }))} placeholder={matched ? '' : 'Pick or type'} noun="place" />
+            </Field>
+          </div>
         ) : (
           <Field label="Location">
             <p className="text-sm">{item.locationName ? `${item.locationName}${item.place ? ` \u00B7 ${item.place}` : ''}` : '(none)'}
@@ -186,6 +203,7 @@ export default function ItemTracker() {
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null); // null | {} (new) | item
+  const [viewing, setViewing] = useState(null); // item shown read-only; its pencil opens the form
   const [showLocations, setShowLocations] = useState(false);
   const [pendingItem, setPendingItem] = useState(null); // item awaiting delete confirmation, else null
   const [deleting, setDeleting] = useState(false);
@@ -196,7 +214,7 @@ export default function ItemTracker() {
 
   // A different book starts clean: no old rows, search text or open dialogs.
   useEffect(() => {
-    setItems(null); setLocations([]); setError(''); setQ(''); setEditing(null); setShowLocations(false); setPendingItem(null);
+    setItems(null); setLocations([]); setError(''); setQ(''); setEditing(null); setViewing(null); setShowLocations(false); setPendingItem(null);
   }, [book.id]);
 
   useEffect(() => {
@@ -235,10 +253,10 @@ export default function ItemTracker() {
       {shown.length > 0 && (
         <div className="grid items-stretch gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
           {shown.map(i => (
-            <div key={i.id} role={canEdit && !i.sharedFrom ? 'button' : undefined} tabIndex={canEdit && !i.sharedFrom ? 0 : undefined}
-              onClick={canEdit && !i.sharedFrom ? () => setEditing(i) : undefined}
-              onKeyDown={canEdit && !i.sharedFrom ? e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setEditing(i); } } : undefined}
-              className={`flex h-full min-w-0 flex-col rounded-xl border border-border bg-card p-4 text-sm text-foreground ${canEdit && !i.sharedFrom ? 'cursor-pointer hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent' : ''}`}>
+            <div key={i.id} role="button" tabIndex={0}
+              onClick={() => setViewing(i)}
+              onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setViewing(i); } }}
+              className="flex h-full min-w-0 cursor-pointer flex-col rounded-xl border border-border bg-card p-4 text-sm text-foreground hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <div className="flex min-w-0 flex-wrap items-center gap-2"><h2 className="min-w-0 break-words text-lg font-semibold">{i.name}</h2><SharedBadge kind="item" ledgerNames={i.ledgerNames} /></div>
               {(i.locationName || i.owner || i.sharedFrom) && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -262,6 +280,24 @@ export default function ItemTracker() {
         </div>
       )}
 
+      {viewing && (
+        <RecordView title={viewing.name} onClose={() => setViewing(null)}
+          tags={[viewing.sharedFrom && `Shared from ${viewing.sharedFrom}`]}
+          rows={[
+            { label: 'Location', value: viewing.locationName ? `${viewing.locationName}${viewing.place ? ` \u00B7 ${viewing.place}` : ''}` : '' },
+            { label: 'Owner', value: viewing.owner },
+            { label: 'Comment', value: viewing.comment, wide: true },
+          ]}
+          headerActions={canEdit && (
+            <>
+              {!viewing.sharedFrom && <IconButton icon="edit" label="Edit" placement="below" onClick={() => { setEditing(viewing); setViewing(null); }} />}
+              <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => { setEditing({ copy: viewing }); setViewing(null); }} />
+              {!viewing.sharedFrom && <IconButton icon="delete" label="Delete" tone="danger" placement="below" onClick={() => { setPendingItem(viewing); setViewing(null); }} />}
+            </>
+          )}>
+          <StampFooter createdAt={viewing.createdAt} updatedAt={viewing.updatedAt} />
+        </RecordView>
+      )}
       {editing && (
         <ItemForm bookId={book.id} item={editing.id ? editing : null} copyOf={editing.copy} locations={locations} linkable={linkable} movable={movable}
           onClose={() => setEditing(null)} onSaved={() => { reload(); setEditing(null); }} />

@@ -12,6 +12,7 @@ const niceStart = n => spanText({ date: n.date, time: n.time });
 const niceEnd = n => (n.endDate || n.endTime ? spanText({ date: n.endDate || n.date, time: n.endTime }) : '');
 import Select from '../common/Select';
 import RecordView, { TagPills } from '../common/RecordView';
+import IconButton from '../common/IconButton';
 import DateTimeField from '../common/DateTimeField';
 
 // Create (note null) or edit a diary entry. copyOf pre-fills a duplicate (dated today); presets pre-fill a new
@@ -29,6 +30,7 @@ export default function NoteForm({ base, note, copyOf, preset, projects, categor
     repeatYearly: Boolean(src?.repeatYearly), important: Boolean(src?.important), locked: Boolean(note?.locked), color: src?.color || ''
   }));
   const [busy, setBusy] = useState(false);
+  const [editMode, setEditMode] = useState(false); // an existing note opens read-only; the pencil switches to the form
   const [error, setError] = useState('');
   // A category created by an earlier save attempt whose note then failed: reused on the next try instead of being
   // created again (which the server would refuse as a duplicate).
@@ -70,10 +72,17 @@ export default function NoteForm({ base, note, copyOf, preset, projects, categor
     } catch (err) { setError(errorMessage(err)); setBusy(false); }
   };
 
-  if (note && (!canEdit || note.effectiveLocked)) {
+  if (note && (!canEdit || note.effectiveLocked || !editMode)) {
     const project = projects.find(p => p.id === note.projectId)?.name;
     return (
       <RecordView title={`${note.important ? '\u2605 ' : ''}${note.title}`} titleSuffix={<EntryMarks note={note} />} onClose={onClose}
+        headerActions={canEdit && !note.effectiveLocked && (
+          <>
+            <IconButton icon="edit" label="Edit" placement="below" onClick={() => setEditMode(true)} />
+            {onDuplicate && <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(note)} />}
+            {onDelete && <IconButton icon="delete" label="Delete" tone="danger" placement="below" onClick={() => onDelete(note)} />}
+          </>
+        )}
         actions={canEdit && onLock && note.locked ? <button type="button" className={btnSecondary} onClick={() => onLock(note)}>Unlock</button> : null}
         tags={[          note.effectiveLocked && (note.locked ? 'Locked' : notebookLocked ? 'Locked \u00b7 notebook' : 'Locked \u00b7 category'), note.categoryName]}
         rows={[
