@@ -44,7 +44,7 @@ To deploy: a Cloudflare account with Workers, D1 and R2 enabled, and Wrangler lo
 - Money is stored as **integer minor units** (for example paisa or cents), never floating point. Quantity times unit price is calculated in one place (`server/domain/entryPricing.js`) so totals are never multiplied twice.
 - Every ledger (book) has a base currency; funds in other currencies are wallets shown in their own currency. A managed currency list (with aliases such as `kr`) is shared by the whole app.
 - There are no foreign keys in the schema; the repositories (`server/repo/`) and routes keep rows consistent, and deleting a ledger removes its rows table by table plus its R2 files.
-- **Timestamps (design rule).** Every table and every record the app creates carries `created_at` and `updated_at` (ISO text, set by the server, `updated_at` refreshed on every change), and screens show them ("Created ...", plus "updated ..." when it changed). A new table or a new screen for a record must include both; do not ship one without.
+- **Timestamps (design rule).** Every table and every record the app creates carries `created_at` and `updated_at` (ISO text, set by the server, `updated_at` refreshed on every change), and screens show them on two lines ("Created 2025-10-11 12:22:11", then "Updated ..." when it changed) through `common/Stamp.js`; never format a timestamp by hand. A new table or a new screen for a record must include both; do not ship one without.
 - Closed years are read-only. Linked transfers keep both legs in step. Excluded entries stay on record but are left out of totals.
 - Migrations are tracked by file name, applied on app start and by deploy, and are additive. Always take a backup before applying new ones to live data.
 

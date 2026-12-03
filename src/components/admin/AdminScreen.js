@@ -15,7 +15,7 @@ import { DEFAULT_ALL_RESOURCES, RESOURCES } from '../../auth/resources.mjs';
 import { errorText, inputCls, btnPrimary, btnSecondary, btnDanger, btnSm, btnSmDanger, btnSmPrimary, Badge, Toggle } from '../settings/ui';
 import CurrencyLabel from '../common/CurrencyLabel';
 import Select from '../common/Select';
-import { StampFooter } from '../common/Stamp';
+import { StampFooter, fmt as fmtStamp } from '../common/Stamp';
 import useHiddenLedgers from '../../hooks/useHiddenLedgers';
 import useHashQuery from '../../hooks/useHashQuery';
 import { groupSlug, resolveGroup } from '../../utils/groupSlug';
@@ -621,7 +621,7 @@ function UserCard({ account: a, books, registers, codes = [], unlinkedCodes = []
           confirmLabel={a.isSuperAdmin ? 'Make normal admin' : 'Make super admin'}
           busy={busy} onConfirm={changeType} onCancel={() => setTypeDialog(false)} />
       )}
-      <StampFooter className="!mt-0" extra={a.lastLoginAt ? `Last sign-in ${new Date(a.lastLoginAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}` : ''} />
+      <StampFooter className="!mt-0" extra={a.lastLoginAt ? `Last sign-in ${fmtStamp(a.lastLoginAt)}` : ''} />
     </article>
   );
 }

@@ -12,13 +12,14 @@ import { StampFooter } from '../common/Stamp';
 import ConfirmDialog from '../common/ConfirmDialog';
 import PromptDialog from '../common/PromptDialog';
 import IconButton from '../common/IconButton';
+import { fmt as fmtStamp } from '../common/Stamp';
 
 const ownOnly = (own, ids) => Object.fromEntries(ids.filter(id => Array.isArray(own[id])).map(id => [id, own[id]]));
 const union = (ids, own, pagesOf) => CODE_RESOURCES.filter(k => ids.some(id => (own[id] ?? pagesOf(id)).includes(k)));
 
 const rulesOf = (rules, ids) => Object.fromEntries(ids.filter(id => rules[id]).map(id => [id, rules[id]]));
 
-const when = iso => (iso ? new Date(iso).toLocaleString() : '—');
+const when = iso => fmtStamp(iso) || '—';
 
 // An access code lets someone view the chosen ledgers. It never allows changes. The code is shown once, on creation.
 // scoped: a ledger Admin managing their own codes (Settings). The owner is the signed-in account, so there is no owner

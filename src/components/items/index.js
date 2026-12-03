@@ -18,7 +18,6 @@ import IconButton from '../common/IconButton';
 import ComboInput from '../common/ComboInput';
 import RecordView from '../common/RecordView';
 
-const stamp = iso => (iso ? new Date(iso).toLocaleString() : '');
 
 function ItemForm({ bookId, item, copyOf, locations, linkable, movable = [], onClose, onSaved }) {
   // A duplicate pre-fills every field from copyOf; Save creates a new item.

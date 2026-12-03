@@ -4,6 +4,7 @@ import { errorText, btnSm, btnSmDanger } from '../settings/ui';
 import Select from '../common/Select';
 import Modal from '../common/Modal';
 import { deviceSummary, relativeTime } from '../../utils/userAgent';
+import { fmt as fmtStamp } from '../common/Stamp';
 
 // Activity history: super administrators only. Sign-ins and main changes, newest first, one entry-style list, 10 per
 // page with the ledger pager (each page asks the server for just those 10 plus the total).
@@ -31,7 +32,7 @@ const CLEAR_CHOICES = [['7', 'Older than 7 days'], ['30', 'Older than 1 month'],
 
 const localTime = at => {
   const d = new Date(at);
-  return Number.isNaN(d.getTime()) ? at : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? at : fmtStamp(at);
 };
 
 // The request for one page of the current choice.
