@@ -7,7 +7,7 @@ import { errorMessage } from '../common/format';
 import { inputCls, btnPrimary, btnSecondary, btnDanger, Field } from '../settings/ui';
 import Select from '../common/Select';
 import SharedBadge from '../common/SharedBadge';
-import { StampFooter } from '../common/Stamp';
+import Stamp, { StampFooter } from '../common/Stamp';
 import MultiSelect from '../common/MultiSelect';
 import { useBooks } from '../../hooks/BooksContext';
 import { useAuth } from '../../auth/AuthContext';
@@ -122,30 +122,38 @@ function LocationsModal({ bookId, locations, canEdit, onClose, onChanged }) {
     <Modal title="Locations" onClose={onClose}>
       <div className="space-y-3">
         {error && <p role="alert" className="text-sm text-negative">{error}</p>}
+        {canEdit && (
+          <form onSubmit={save} className="space-y-2 rounded-xl border border-border bg-card p-3">
+            <h3 className="text-sm font-medium">{editId ? 'Edit location' : 'New location'}</h3>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Field label="Location name"><input className={inputCls} value={name} onChange={e => setName(e.target.value)} maxLength={120} /></Field>
+              <Field label="Country or place"><input className={inputCls} value={place} onChange={e => setPlace(e.target.value)} maxLength={120} /></Field>
+            </div>
+            <div className="flex gap-2">
+              <button type="submit" className={btnPrimary} disabled={busy}>{editId ? 'Save' : 'Add location'}</button>
+              {editId && <button type="button" className={btnSecondary} onClick={reset}>Cancel</button>}
+            </div>
+          </form>
+        )}
         {!locations.length && <p className="text-sm text-muted-foreground">No locations yet.</p>}
-        <ul className="space-y-1" style={{ listStyle: 'none' }}>
+        <ul className="space-y-2" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {locations.map(l => (
-            <li key={l.id} className="flex items-center justify-between gap-2 rounded border border-border px-2 py-1 text-sm">
-              <span className="min-w-0 truncate">{l.name}{l.place ? ` · ${l.place}` : ''} <span className="text-xs text-muted-foreground">({l.itemCount})</span></span>
+            <li key={l.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2 text-sm ${editId === l.id ? 'border-accent' : 'border-border'}`}>
+              <span className="min-w-0">
+                <span className="font-medium">{l.name}</span>
+                {l.place && <span className="text-muted-foreground"> · {l.place}</span>}
+                <span className="ml-2 text-xs text-muted-foreground">{l.itemCount} {l.itemCount === 1 ? 'item' : 'items'}</span>
+                <Stamp createdAt={l.createdAt} updatedAt={l.updatedAt} className="block text-xs text-muted-foreground" />
+              </span>
               {canEdit && (
                 <span className="flex shrink-0 gap-2">
-                  <IconButton icon="edit" label="Edit" onClick={() => { setEditId(l.id); setName(l.name); setPlace(l.place || ''); }} />
-                  <IconButton icon="delete" label="Delete" tone="danger" onClick={() => setPendingLoc(l)} />
+                  <button type="button" className={`${btnSecondary} !px-2 !py-1 text-xs`} onClick={() => { setEditId(l.id); setName(l.name); setPlace(l.place || ''); setError(''); }}>Edit</button>
+                  <button type="button" className={`${btnDanger} !px-2 !py-1 text-xs`} disabled={l.itemCount > 0} title={l.itemCount > 0 ? 'In use: move or delete its items first' : 'Delete this location'} onClick={() => setPendingLoc(l)}>Delete</button>
                 </span>
               )}
             </li>
           ))}
         </ul>
-        {canEdit && (
-          <form onSubmit={save} className="space-y-2">
-            <Field label="Location name"><input className={inputCls} value={name} onChange={e => setName(e.target.value)} maxLength={120} /></Field>
-            <Field label="Country or place"><input className={inputCls} value={place} onChange={e => setPlace(e.target.value)} maxLength={120} /></Field>
-            <div className="flex gap-2">
-              <button type="submit" className={btnPrimary} disabled={busy}>{editId ? 'Update location' : 'Add location'}</button>
-              {editId && <button type="button" className={btnSecondary} onClick={reset}>Cancel edit</button>}
-            </div>
-          </form>
-        )}
       </div>
     </Modal>
     {pendingLoc && (
