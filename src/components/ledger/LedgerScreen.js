@@ -31,7 +31,7 @@ function periodCaption(f) {
 }
 
 export default function LedgerScreen() {
-  const { book, canEdit, canQuickAdd, version, notifyChanged, openQuickAdd, openProfit, isClosedDate } = useLedger();
+  const { book, funds, canEdit, canQuickAdd, version, notifyChanged, openQuickAdd, openProfit, isClosedDate } = useLedger();
   const [query, setQuery] = useHashQuery();
   const filters = useMemo(() => parseFilters(query), [query]);
   const [allYears, setAllYears] = useState([]);
@@ -152,7 +152,7 @@ export default function LedgerScreen() {
           )}
         </div>
         {data && (
-          <TotalsBar totals={data.totals} totalsByCurrency={data.totalsByCurrency} baseCurrency={book.baseCurrency} openings={openings}
+          <TotalsBar totals={data.totals} totalsByCurrency={data.totalsByCurrency} baseCurrency={book.baseCurrency} openings={openings} funds={funds}
             count={data.count} caption={periodCaption(filters)} active={countActive(filters)} hasExcluded={data.rows.some(r => r.exclude)} />
         )}
       </div>

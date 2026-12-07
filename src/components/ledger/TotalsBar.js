@@ -96,8 +96,18 @@ function Header({ caption, count, active }) {
 }
 
 // Desktop (>= 1280px): sticky sidebar card. Below that: a fixed bottom bar with the key figure that opens a sheet.
-export default function TotalsBar({ totals, totalsByCurrency, baseCurrency, openings = [], count = 0, caption = '', active = 0, hasExcluded = false }) {
-  const lines = buildLines({ totals, totalsByCurrency, baseCurrency });
+// A wallet block that is fully balanced out (nothing opening, nothing net, nothing closing) adds only noise.
+const balanced = l => !l.net && !l.opening && !l.closing;
+
+export default function TotalsBar({ totals, totalsByCurrency, baseCurrency, openings = [], funds = [], count = 0, caption = '', active = 0, hasExcluded = false }) {
+  // Only active funds count: a currency with no active fund, or a balanced-out wallet, is left out (the base currency always stays).
+  const liveFunds = funds.filter(f => !f.archived);
+  const liveCurrencies = new Set(liveFunds.map(f => f.currency));
+  const liveIds = new Set(liveFunds.map(f => f.id));
+  const all = buildLines({ totals, totalsByCurrency, baseCurrency });
+  const kept = funds.length ? all.filter(l => l.cur === baseCurrency || (liveCurrencies.has(l.cur) && !balanced(l))) : all;
+  const lines = kept.length ? kept : all.slice(0, 1);
+  const liveOpenings = funds.length ? openings.filter(o => liveIds.has(o.fundId) && o.amount !== 0) : openings;
   const key = lines[0];
   const showClosing = key.hasOpening && key.closing !== null;
   const keyLabel = showClosing ? 'Closing' : 'Net';
@@ -116,7 +126,7 @@ export default function TotalsBar({ totals, totalsByCurrency, baseCurrency, open
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown); document.removeEventListener('touchstart', onDown); };
   }, [open]);
 
-  const body = <Body lines={lines} baseCurrency={baseCurrency} openings={openings} hasExcluded={hasExcluded} />;
+  const body = <Body lines={lines} baseCurrency={baseCurrency} openings={liveOpenings} hasExcluded={hasExcluded} />;
 
   return (
     <>
