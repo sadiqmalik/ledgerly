@@ -256,7 +256,7 @@ export default function ItemTracker() {
         <div className="grid items-stretch gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))]">
           {shown.map(i => (
             <div key={i.id} onClick={() => setViewing(i)}
-              className="flex h-full min-w-0 cursor-pointer flex-col justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-foreground hover:bg-muted/40">
+              className="flex h-full min-w-0 cursor-pointer flex-col justify-start rounded-lg border border-border bg-card px-2.5 py-1.5 text-foreground hover:bg-muted/40">
               <div className="flex min-w-0 items-center gap-1.5">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg>
                 <ChipShell label={`Item: ${i.name}`} width={300} className="min-w-0 flex-1 text-sm font-medium text-foreground no-underline hover:no-underline"
@@ -276,12 +276,12 @@ export default function ItemTracker() {
                   )}>
                   <span className="truncate">{i.name}</span>
                 </ChipShell>
+                {i.owner && <span title="Owner" className="inline-flex max-w-[45%] shrink-0 items-center gap-0.5 rounded-full bg-accent/10 px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg><span className="min-w-0 truncate">{i.owner}</span></span>}
                 <SharedBadge kind="item" ledgerNames={i.ledgerNames} />
               </div>
-              {(i.locationName || i.owner) && (
-                <div className="mt-1 flex min-w-0 flex-wrap gap-1 border-t border-border pt-1">
+              {i.locationName && (
+                <div className="mt-1 flex min-w-0 border-t border-border pt-1">
                   {i.locationName && <span title="Location" className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-muted px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg><span className="min-w-0 truncate">{i.locationName}{i.place ? ` \u00B7 ${i.place}` : ''}</span></span>}
-                  {i.owner && <span title="Owner" className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-accent/10 px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg><span className="min-w-0 truncate">{i.owner}</span></span>}
                 </div>
               )}
             </div>
