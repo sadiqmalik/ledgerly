@@ -278,7 +278,12 @@ export default function ItemTracker() {
                 </ChipShell>
                 <SharedBadge kind="item" ledgerNames={i.ledgerNames} />
               </div>
-              {i.locationName && <div className="mt-1 border-t border-border pt-1"><span className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-muted px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg><span className="min-w-0 truncate">{i.locationName}{i.place ? ` \u00B7 ${i.place}` : ''}</span></span></div>}
+              {(i.locationName || i.owner) && (
+                <div className="mt-1 flex min-w-0 flex-wrap gap-1 border-t border-border pt-1">
+                  {i.locationName && <span title="Location" className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-muted px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg><span className="min-w-0 truncate">{i.locationName}{i.place ? ` \u00B7 ${i.place}` : ''}</span></span>}
+                  {i.owner && <span title="Owner" className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-accent/10 px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg><span className="min-w-0 truncate">{i.owner}</span></span>}
+                </div>
+              )}
             </div>
           ))}
         </div>

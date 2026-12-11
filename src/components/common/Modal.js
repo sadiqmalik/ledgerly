@@ -23,9 +23,11 @@ export default function Modal({ title, onClose, side = false, wide = false, smal
     stack.push(token);
     const el = dialog.current;
     if (el) {
-      const first = el.querySelector(FIELDS) || el.querySelector(FOCUSABLE);
+      // Start on the first form field; with none (a read-only view) on the dialog itself, so no icon button gets a focus
+      // ring or opens its tooltip the moment the dialog opens. Tab still reaches every button.
+      const first = el.querySelector(FIELDS);
       if (first && !el.contains(document.activeElement)) first.focus();
-      else if (!first) { el.tabIndex = -1; el.focus(); }
+      else if (!first && !el.contains(document.activeElement)) { el.tabIndex = -1; el.style.outline = 'none'; el.focus(); }
     }
     const onKey = e => {
       if (stack[stack.length - 1] !== token) return;
