@@ -10,6 +10,7 @@ import DataTab from './DataTab';
 import { DetailsTab, MembersTab } from './LedgerTab';
 import { settingsTabs as optionalTabs } from '../../optionalModules';
 import DashboardTab from './DashboardTab';
+import CalculatorTab from './CalculatorTab';
 import AppearanceTab from './AppearanceTab';
 import PageNamesTab from './PageNamesTab';
 import TimeZoneTab from './TimeZoneTab';
@@ -38,6 +39,7 @@ const TABS = [
   { key: 'timezone', label: 'Time zone', group: 'Settings', Component: TimeZoneTab, editableBy: ['admin'] },
   { key: 'appearance', label: 'Appearance', group: 'Settings', Component: AppearanceTab, editableBy: ['admin'], hideReadOnly: true },
   { key: 'dashboard', label: 'Dashboard', group: 'Settings', Component: DashboardTab, editableBy: ['admin', 'editor', 'viewer'], hideReadOnly: true },
+  { key: 'calculator', label: 'Calculator', group: 'Settings', Component: CalculatorTab, editableBy: ['admin', 'editor', 'viewer'], hideReadOnly: true },
 ];
 
 // The groups that have at least one tab this role may see, in display order (the sidebar lists these).

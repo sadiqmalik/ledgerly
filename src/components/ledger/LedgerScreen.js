@@ -13,6 +13,9 @@ import TotalsBar from './TotalsBar';
 import { parseFilters, serializeFilters, toParams, openingCaption, countActive } from './filterState';
 import { btnSmPrimary } from '../settings/ui';
 import { ProfitDialog } from '../../optionalModules';
+import { useAuth } from '../../auth/AuthContext';
+import useCalculatorEnabled from '../../hooks/useCalculator';
+import CalculatorDialog from './CalculatorDialog';
 
 const PAGE_SIZE = 100;
 
@@ -32,6 +35,9 @@ function periodCaption(f) {
 
 export default function LedgerScreen() {
   const { book, funds, canEdit, canQuickAdd, version, notifyChanged, openQuickAdd, openProfit, isClosedDate } = useLedger();
+  const { account } = useAuth();
+  const [calcOn] = useCalculatorEnabled(account?.id);
+  const [calcOpen, setCalcOpen] = useState(false);
   const [query, setQuery] = useHashQuery();
   const filters = useMemo(() => parseFilters(query), [query]);
   const [allYears, setAllYears] = useState([]);
@@ -106,8 +112,15 @@ export default function LedgerScreen() {
   return (
     <section aria-label="Ledger" className="pb-20 xl:pb-0">
       <div className="flex flex-wrap items-center justify-end gap-2 mb-3">
+        <div className="flex flex-wrap gap-2">
+        {calcOn && (
+          <button type="button" className={`${btnSmPrimary} inline-flex items-center gap-1.5`} onClick={() => setCalcOpen(true)} title="Open the calculator">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" /></svg>
+            Calculator
+          </button>
+        )}
         {canQuickAdd && (
-          <div className="flex flex-wrap gap-2">
+          <>
             <button type="button" className={`${btnSmPrimary} inline-flex items-center gap-1.5`} onClick={() => openQuickAdd()} title="Add entry (n)">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
               Add entry
@@ -118,9 +131,11 @@ export default function LedgerScreen() {
                 Profit entry
               </button>
             )}
-          </div>
+          </>
         )}
+        </div>
       </div>
+      {calcOpen && <CalculatorDialog onClose={() => setCalcOpen(false)} />}
 
       <LedgerFilters filters={filters} onChange={change} onClear={clearAll} onApplyView={applyView} allYears={allYears} />
 

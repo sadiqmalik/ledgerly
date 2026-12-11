@@ -8,10 +8,10 @@ const stack = [];
 
 // Dialog: centred modal on desktop, full-width sheet on phones. `side` makes it a right-hand panel on desktop;
 // `bare` leaves out the title bar and its close button: the content draws its own header (with a close button).
-// `wide` gives a roomier dialog for long forms (admin users and access codes); `small` a narrow one for short prompts.
+// `wide` gives a roomier dialog for long forms (admin users and access codes); `small` a narrow one for short prompts; `tiny` a pocket-sized one (the calculator).
 // Focus moves to the first field on open, is trapped inside, and returns to the opener on close.
 // A backdrop click asks for confirmation when anything in the form was changed.
-export default function Modal({ title, onClose, side = false, wide = false, small = false, bare = false, children }) {
+export default function Modal({ title, onClose, side = false, wide = false, small = false, tiny = false, bare = false, children }) {
   const dialog = useRef(null);
   const dirty = useRef(false);
   const closeRef = useRef(onClose);
@@ -71,7 +71,7 @@ export default function Modal({ title, onClose, side = false, wide = false, smal
       onMouseDown={backdrop}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-label={title}
         onInput={() => { dirty.current = true; }}
-        className={`bg-card text-card-foreground w-full min-w-0 max-h-[92dvh] overflow-y-auto overflow-x-hidden overscroll-contain p-4 md:p-5 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] rounded-t-2xl ${side ? 'md:max-w-md md:max-h-none md:rounded-none md:border-l md:border-border' : `${wide ? 'md:max-w-2xl' : small ? 'md:max-w-sm' : 'md:max-w-lg'} md:rounded-2xl`}`}>
+        className={`bg-card text-card-foreground w-full min-w-0 max-h-[92dvh] overflow-y-auto overflow-x-hidden overscroll-contain p-4 md:p-5 max-md:pb-[max(1rem,env(safe-area-inset-bottom))] rounded-t-2xl ${side ? 'md:max-w-md md:max-h-none md:rounded-none md:border-l md:border-border' : `${wide ? 'md:max-w-2xl' : tiny ? 'md:max-w-[17rem]' : small ? 'md:max-w-sm' : 'md:max-w-lg'} md:rounded-2xl`}`}>
         {!bare && (
           <div className="sticky top-0 z-20 mb-4 flex items-start justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3">
             <h2 className="min-w-0 break-words text-xl font-semibold leading-snug text-foreground" style={{ margin: 0 }}>{title}</h2>

@@ -326,6 +326,8 @@ Funds without an account are listed together so nothing is hidden.
 
 ### Customize the Dashboard
 
+**Calculator button.** Turn it on in **Settings > Calculator** (off by default). The Ledger page then shows a **Calculator** button next to **Add entry**. It opens a small calculator with +, −, ×, ÷, % and brackets; the keyboard works too (Enter or = calculates). % works like a phone calculator: 200 + 10% = 220, 200 × 10% = 20. With the Calculator on, every amount box (for example in Add entry) also shows a small calculator icon inside it: click it, work out the amount (say 5000 ÷ 5), then press **Use result** to put it in the box. The choice is saved in this browser for your account. Anyone who can open Settings can set it.
+
 **Dashboard visuals (List, Pie, Bars or Graph).** Choose how the Dashboard shows the Overview, Funds, Accounts and This year cards in **Settings > Dashboard**; the Dashboard follows at once. **List** is the plain view. **Pie** is a filled pie: a line from each slice leads to its amount and percentage, and the legend only says which colour is which fund. **Bars** is one horizontal bar per fund with its name, amount and percentage. **Graph** is vertical columns, one per fund. Hover or tab to a slice, bar or column to highlight it. The choice is saved in this browser for your account (it is not shared with your other devices). Anyone who can open Settings can set it.
 
 1. Press **Customize**.
