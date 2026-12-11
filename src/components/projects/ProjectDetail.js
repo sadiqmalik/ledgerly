@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import SearchInput from '../common/SearchInput';
 import { refundedIds } from '../common/refundPairs';
 import { api } from '../../services/dataAPI';
 import { useLedger } from '../../hooks/LedgerContext';
@@ -294,7 +295,7 @@ export default function ProjectDetail({ id }) {
             {hasIn && <Select aria-label="Direction" className={`${inputCls} !mt-0`} value={fDir} onChange={e => setFDir(e.target.value)}>
               <option value="">Debit and credit</option><option value="dr">Debit (out)</option><option value="cr">Credit (in / refunds)</option>
             </Select>}
-            <input type="search" aria-label="Search entries" placeholder="Search" className={`${inputCls} !mt-0`} value={fQ} onChange={e => setFQ(e.target.value)} />
+            <SearchInput ariaLabel="Search entries" placeholder="Search" value={fQ} onChange={setFQ} />
             {keys.map(k => (
               <MultiSelect key={k} label={lbl(k)} allLabel={`All ${lbl(k).toLowerCase()}`} value={fMeta[k] || []}
                 onChange={v => setFMeta(m => ({ ...m, [k]: v }))} options={metaOpts[k] || []} />

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import SearchInput from '../common/SearchInput';
 import { api } from '../../services/dataAPI';
 import { useLedger } from '../../hooks/LedgerContext';
 import { errorMessage } from '../common/format';
@@ -159,7 +160,7 @@ export default function ProjectList() {
           <MultiSelect label="Fund" allLabel="All funds" value={f.fund} onChange={v => set({ fund: v })} options={fundOpts} />
           <MultiSelect label="Status" allLabel="Open and closed" value={f.status} onChange={v => set({ status: v })} searchable={false}
             options={[{ value: 'open', label: 'open' }, { value: 'closed', label: 'closed' }]} />
-          <input type="search" aria-label="Search projects" placeholder="Search" className={`${inputCls} !mt-0`} value={f.q} onChange={e => set({ q: e.target.value })} />
+          <SearchInput ariaLabel="Search projects" placeholder="Search" value={f.q} onChange={v => set({ q: v })} />
           <Select aria-label="Sort" className={`${inputCls} !mt-0`} value={f.sort} onChange={e => set({ sort: e.target.value })}>
             {Object.entries(SORTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </Select>

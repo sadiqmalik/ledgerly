@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ChipShell, { PopRow } from '../common/ChipShell';
+import SearchInput from '../common/SearchInput';
 import { CommentBox, RichComment } from '../common/RichText';
 import itemAPI from '../../services/itemAPI';
 import { useLedger } from '../../hooks/LedgerContext';
@@ -241,32 +243,42 @@ export default function ItemTracker() {
   return (
     <section className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <SearchInput className="w-40 sm:w-48" value={q} onChange={setQ} placeholder="Search items" />
         <div className="flex gap-2">
           <button type="button" className={btnSecondary} onClick={() => setShowLocations(true)}>Locations</button>
           {canEdit && <button type="button" className={btnPrimary} onClick={() => setEditing({})}>Add item</button>}
         </div>
       </div>
-      <input type="search" aria-label="Search" placeholder="Search" className={`${inputCls} !mt-0 md:!w-64`} value={q} onChange={e => setQ(e.target.value)} />
       {error && <p role="alert" className="text-sm text-negative">{error}</p>}
       {items && !shown.length && <p className="text-sm text-muted-foreground">No items.</p>}
 
       {shown.length > 0 && (
-        <div className="grid items-stretch gap-2.5 grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))]">
+        <div className="grid items-stretch gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))]">
           {shown.map(i => (
-            <div key={i.id} role="button" tabIndex={0}
-              onClick={() => setViewing(i)}
-              onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setViewing(i); } }}
-              className="flex h-full min-w-0 cursor-pointer flex-col rounded-xl border border-border bg-card px-3 py-2.5 text-foreground hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              <div className="flex min-w-0 flex-wrap items-center gap-2"><h2 className="min-w-0 break-words text-base font-semibold">{i.name}</h2><SharedBadge kind="item" ledgerNames={i.ledgerNames} /></div>
-              {(i.locationName || i.owner || i.sharedFrom) && (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {i.sharedFrom && !account?.accessCode && <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs"><span className="text-muted-foreground">From</span><span className="min-w-0 truncate font-medium text-foreground">{i.sharedFrom}</span></span>}
-                  {i.locationName && <span title="Location" className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-muted px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg><span className="min-w-0 truncate">{i.locationName}{i.place ? ` \u00B7 ${i.place}` : ''}</span></span>}
-                  {i.owner && <span title="Owner" className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-accent/10 px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg><span className="min-w-0 truncate">{i.owner}</span></span>}
-                </div>
-              )}
-              {i.comment && <RichComment text={i.comment} className="mt-1.5 line-clamp-3 text-xs text-muted-foreground" />}
-              <div className="mt-auto"><StampFooter createdAt={i.createdAt} updatedAt={i.updatedAt} /></div>
+            <div key={i.id} onClick={() => setViewing(i)}
+              className="flex h-full min-w-0 cursor-pointer flex-col justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-foreground hover:bg-muted/40">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg>
+                <ChipShell label={`Item: ${i.name}`} width={300} className="min-w-0 flex-1 text-sm font-medium text-foreground no-underline hover:no-underline"
+                  onActivate={() => setViewing(i)}
+                  popover={() => (
+                    <div>
+                      <div className="break-words text-sm font-semibold">{i.name}</div>
+                      <div className="mt-1.5">
+                        <PopRow k="Location">{i.locationName || '\u2014'}</PopRow>
+                        {i.place && <PopRow k="Place">{i.place}</PopRow>}
+                        {i.owner && <PopRow k="Owner">{i.owner}</PopRow>}
+                        {i.sharedFrom && <PopRow k="Shared from">{i.sharedFrom}</PopRow>}
+                      </div>
+                      {i.comment && <RichComment text={i.comment} className="mt-1.5 line-clamp-4 text-xs text-muted-foreground" />}
+                      <Stamp createdAt={i.createdAt} updatedAt={i.updatedAt} className="mt-2 border-t border-border pt-1.5 text-[11px] text-muted-foreground" />
+                    </div>
+                  )}>
+                  <span className="truncate">{i.name}</span>
+                </ChipShell>
+                <SharedBadge kind="item" ledgerNames={i.ledgerNames} />
+              </div>
+              {i.locationName && <div className="mt-1 border-t border-border pt-1"><span className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-muted px-1.5 text-[11px] leading-4 text-muted-foreground"><svg aria-hidden="true" viewBox="0 0 24 24" className="size-2.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg><span className="min-w-0 truncate">{i.locationName}{i.place ? ` \u00B7 ${i.place}` : ''}</span></span></div>}
             </div>
           ))}
         </div>

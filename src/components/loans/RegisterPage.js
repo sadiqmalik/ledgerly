@@ -1,4 +1,5 @@
 import SharedBadge from '../common/SharedBadge';
+import SearchInput from '../common/SearchInput';
 import { CommentBox, RichComment } from '../common/RichText';
 import { StampFooter } from '../common/Stamp';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -196,7 +197,7 @@ export default function RegisterPage({ registerId }) {
 
           <div className="space-y-2 rounded-xl border border-border bg-card p-3">
             <div className="flex flex-wrap items-start gap-2">
-              <input type="search" aria-label="Search entries" className={`${inputCls} !mt-0 min-w-[12rem] flex-1`} value={q} onChange={e => setQ(e.target.value)} placeholder="Search comment, receiver or lender" />
+              <SearchInput className="min-w-[12rem] flex-1" ariaLabel="Search entries" value={q} onChange={setQ} placeholder="Search comment, receiver or lender" />
               <EitherSwitches labelBelow label="Entry type" value={kind === 'all' ? '' : kind} onChange={v => setKind(v || 'all')} options={[['taken', 'Taken'], ['returned', 'Returned']]} />
               <button type="button" aria-expanded={datesOpen || Boolean(from || to)} className={btnSecondary} onClick={() => setDatesOpen(o => !o)}>Dates{from || to ? ' •' : ''}</button>
               {writable && <button type="button" className={`${btnPrimary} ml-auto`} onClick={() => setEntryDlg({ entry: null })}>Add entry</button>}
