@@ -63,7 +63,7 @@ async function buildXlsx(data) {
   fs.columns = [{ header: 'FUND', key: 'n', width: 22 }, { header: 'CURRENCY', key: 'c', width: 10 }, { header: 'BALANCE', key: 'b', width: 16 }];
   fs.getRow(1).font = { bold: true };
   for (const f of funds) {
-    const bal = entries.filter(e => e.fundId === f.id && !e.exclude)
+    const bal = entries.filter(e => e.fundId === f.id && !e.exclude && !e.projectExcluded)
       .reduce((s, e) => s + (e.direction === 'cr' ? e.amount : -e.amount), 0);
     fs.addRow({ n: f.name, c: f.currency, b: bal / 100 });
   }

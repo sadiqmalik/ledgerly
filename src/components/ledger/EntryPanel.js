@@ -283,6 +283,7 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
         chips={[
           entry.direction === 'cr' ? 'Credit' : 'Debit',
           entry.exclude && 'Excluded from totals',
+          !entry.exclude && entry.projectExcluded && 'Project excluded from ledger',
           entryClosed && `\u{1F512} Closed year ${entry.date.slice(0, 4)}`,
           linked && '\u2194 Linked transfer',
         ]}

@@ -7,13 +7,13 @@ const budget = z.number().int('must be an integer in minor units').safe('too lar
 const metaSchema = z.array(z.object({ key: z.string().min(1).max(100), label: z.string().max(200) }).strict()).nullable();
 const projectFields = {
   name, kind: z.string().trim().toLowerCase().min(1).max(40), fundId: id.nullable(),
-  startsOn: isoDate.nullable(), endsOn: isoDate.nullable(), budget: budget.nullable(), metaSchema, trackPaid: z.boolean(),
+  startsOn: isoDate.nullable(), endsOn: isoDate.nullable(), budget: budget.nullable(), metaSchema, trackPaid: z.boolean(), excludeFromLedger: z.boolean(),
   status: z.enum(['open', 'closed'])
 };
 const createProject = z.object({
   name, kind: projectFields.kind, fundId: projectFields.fundId,
   startsOn: projectFields.startsOn.optional(), endsOn: projectFields.endsOn.optional(),
-  budget: projectFields.budget.optional(), metaSchema: metaSchema.optional(), trackPaid: projectFields.trackPaid.optional()
+  budget: projectFields.budget.optional(), metaSchema: metaSchema.optional(), trackPaid: projectFields.trackPaid.optional(), excludeFromLedger: projectFields.excludeFromLedger.optional()
 }).strict();
 // moveEntries: also move the project's existing entries (not linked transfer legs) to the project's fund.
 const updateProject = z.object({ ...Object.fromEntries(Object.entries(projectFields).map(([k, v]) => [k, v.optional()])), moveEntries: z.boolean().optional() }).strict();

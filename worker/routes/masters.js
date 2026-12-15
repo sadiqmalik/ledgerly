@@ -3,6 +3,7 @@
 const { AppError } = require('../../server/errors');
 const { z, parse, flag, id, need, notFound } = require('./validate');
 const { defaultCurrency } = require('../../server/domain/locale');
+const { counted } = require('../../server/repo/counted');
 
 const nullableStr = z.string().max(500).nullable();
 const name = z.string().trim().min(1).max(200);
@@ -81,7 +82,7 @@ const registerMasterRoutes = (app, { repo }) => {
       if (path === 'funds') {
         const rows = await L.all(
           `SELECT f.*, COALESCE((SELECT SUM(CASE WHEN e.direction = 'cr' THEN e.amount ELSE -e.amount END)
-             FROM entries e WHERE e.fund_id = f.id AND e.book_id = f.book_id AND e.deleted_at IS NULL AND e.exclude = 0), 0) AS balance
+             FROM entries e WHERE e.fund_id = f.id AND e.book_id = f.book_id AND e.deleted_at IS NULL AND ${counted('e.')}), 0) AS balance
            FROM funds f WHERE f.book_id = ?${hide.replace('archived', 'f.archived')} ORDER BY f.name`, b);
         return c.json(rows.map(row => ({ ...map(row), balance: row.balance })));
       }
@@ -95,7 +96,7 @@ const registerMasterRoutes = (app, { repo }) => {
       if (kind === 'memo') return;
       const row = await L.first(
         `SELECT COALESCE(SUM(CASE WHEN direction = 'cr' THEN amount ELSE -amount END), 0) AS bal
-         FROM entries WHERE book_id = ? AND fund_id = ? AND deleted_at IS NULL AND exclude = 0`, b, fundId);
+         FROM entries WHERE book_id = ? AND fund_id = ? AND deleted_at IS NULL AND ${counted()}`, b, fundId);
       if (row && row.bal !== 0) throw new AppError('Fund still has a balance; move it to another fund before archiving', 409);
     };
 

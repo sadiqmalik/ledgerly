@@ -79,6 +79,24 @@ describe('projects, reports and years API', () => {
     assert.equal((await viewer.get(`${U}/projects/missing`)).status, 404);
   });
 
+  it('a project excluded from the ledger leaves balances and totals, but keeps its own figures', async () => {
+    const pid = (await editor.post(`${U}/projects`).send({ name: 'Side', kind: 'trip', fundId: 'checking' })).body.id;
+    assert.equal((await editor.get(`${U}/projects/${pid}`)).body.excludeFromLedger, false);
+    await add({ projectId: pid, amount: 700 });
+    await add({ amount: 300 });
+    const bal = async () => (await ctx.api.get(`${U}/funds`)).body.find(f => f.id === 'checking').balance;
+    const before = await bal();
+    const upd = await editor.put(`${U}/projects/${pid}`).send({ excludeFromLedger: true });
+    assert.equal(upd.body.excludeFromLedger, true);
+    assert.equal(await bal(), before + 700);
+    assert.equal((await editor.get(`${U}/projects/${pid}`)).body.totals.out, 700);
+    const list = (await ctx.api.get(`${U}/entries?project=${pid}`)).body;
+    const rows = list.entries || list.rows || list.items || [];
+    assert.ok(rows.length === 1 && rows[0].projectExcluded === true && rows[0].exclude === false);
+    await editor.put(`${U}/projects/${pid}`).send({ excludeFromLedger: false });
+    assert.equal(await bal(), before);
+  });
+
   it('yearly report: continuity across years, transfers counted, memo fund left out of total', async () => {
     await add({ date: '2024-06-01', fundId: 'checking', direction: 'cr', amount: 10000 });
     await add({ date: '2024-07-01', fundId: 'memo1', direction: 'cr', amount: 777 });

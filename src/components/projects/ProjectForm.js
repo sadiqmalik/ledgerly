@@ -24,6 +24,7 @@ export default function ProjectForm({ bookId, project, copyOf, funds, kinds = []
     budget: src?.budget ? formatMoney(src.budget).replace(/,/g, '') : '',
     metaSchema: src?.metaSchema?.length ? src.metaSchema : metaPrefill('trip'),
     trackPaid: !!src?.trackPaid,
+    excludeFromLedger: !!src?.excludeFromLedger,
   }));
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,7 +54,7 @@ export default function ProjectForm({ bookId, project, copyOf, funds, kinds = []
       .filter(r => r.key);
     const body = {
       name: f.name.trim(), kind: f.kind.trim().toLowerCase(), fundId: f.fundId,
-      startsOn: f.startsOn || null, endsOn: f.endsOn || null, budget, metaSchema, trackPaid: f.trackPaid,
+      startsOn: f.startsOn || null, endsOn: f.endsOn || null, budget, metaSchema, trackPaid: f.trackPaid, excludeFromLedger: f.excludeFromLedger,
     };
     setBusy(true); setErr('');
     try {
@@ -88,6 +89,7 @@ export default function ProjectForm({ bookId, project, copyOf, funds, kinds = []
           </div>
         )}
         <Field label="Budget (optional)"><MoneyInput className={inputCls} value={f.budget} onChange={v => set('budget', v)} /></Field>
+        <Toggle label="Exclude from ledger" hint="On: every entry of this project is left out of fund balances, Ledger totals and reports (still listed, dimmed). The project page and dashboard still show its figures." checked={f.excludeFromLedger} onChange={v => set('excludeFromLedger', v)} />
         <Toggle label="Track paid / pending" hint="On: each entry gets a Paid switch and paid date, and the project shows paid and pending totals. Off: entries have no paid status." checked={f.trackPaid} onChange={v => set('trackPaid', v)} />
         <div>
           <div className="text-sm font-medium text-foreground">Extra fields</div>

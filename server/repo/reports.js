@@ -1,4 +1,5 @@
 // Projects, reports and year-close queries (D1). All aggregation is done in SQL; all queries are scoped by book_id.
+const { counted } = require('./counted');
 const SKIP_CATS = "('transfer','conversion','opening')";
 const notSkipped = alias => `(${alias}.category_id IS NULL OR ${alias}.category_id NOT IN
   (SELECT id FROM categories WHERE book_id = ${alias}.book_id AND LOWER(name) IN ${SKIP_CATS}))`;
@@ -6,7 +7,7 @@ const notSkipped = alias => `(${alias}.category_id IS NULL OR ${alias}.category_
 const mapProject = r => ({
   id: r.id, name: r.name, kind: r.kind, fundId: r.fund_id, fundName: r.fund_name ?? null,
   startsOn: r.starts_on, endsOn: r.ends_on, budget: r.budget,
-  status: r.status, metaSchema: r.meta_schema ? JSON.parse(r.meta_schema) : null, trackPaid: !!r.track_paid,
+  status: r.status, metaSchema: r.meta_schema ? JSON.parse(r.meta_schema) : null, trackPaid: !!r.track_paid, excludeFromLedger: !!r.exclude_from_ledger,
   createdAt: r.created_at ?? null, updatedAt: r.updated_at ?? null
 });
 
@@ -51,7 +52,7 @@ const createReportsRepo = (db, ledger) => {
   const balancesAt = async (bookId, asOf) => {
     const rows = await all(
       `SELECT fund_id, SUM(CASE direction WHEN 'cr' THEN amount ELSE -amount END) AS bal FROM entries
-       WHERE book_id = ? AND deleted_at IS NULL AND exclude = 0 AND date <= ? GROUP BY fund_id`, bookId, asOf);
+       WHERE book_id = ? AND deleted_at IS NULL AND ${counted()} AND date <= ? GROUP BY fund_id`, bookId, asOf);
     return new Map(rows.map(r => [r.fund_id, r.bal]));
   };
 
@@ -94,16 +95,16 @@ const createReportsRepo = (db, ledger) => {
     },
 
     insertProjectStmt: (bookId, p) => run(
-      `INSERT INTO projects (id, book_id, name, kind, fund_id, starts_on, ends_on, budget, meta_schema, status, track_paid)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO projects (id, book_id, name, kind, fund_id, starts_on, ends_on, budget, meta_schema, status, track_paid, exclude_from_ledger)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
       p.id, bookId, p.name, p.kind, p.fundId ?? null, p.startsOn ?? null, p.endsOn ?? null, p.budget ?? null,
-      p.metaSchema == null ? null : JSON.stringify(p.metaSchema), p.status || 'open', p.trackPaid ? 1 : 0),
+      p.metaSchema == null ? null : JSON.stringify(p.metaSchema), p.status || 'open', p.trackPaid ? 1 : 0, p.excludeFromLedger ? 1 : 0),
 
     updateProjectStmt: (bookId, id, c) => {
-      const cols = { name: 'name', kind: 'kind', fundId: 'fund_id', startsOn: 'starts_on', endsOn: 'ends_on', budget: 'budget', metaSchema: 'meta_schema', status: 'status', trackPaid: 'track_paid' };
+      const cols = { name: 'name', kind: 'kind', fundId: 'fund_id', startsOn: 'starts_on', endsOn: 'ends_on', budget: 'budget', metaSchema: 'meta_schema', status: 'status', trackPaid: 'track_paid', excludeFromLedger: 'exclude_from_ledger' };
       const keys = Object.keys(c).filter(k => cols[k]);
       return run(`UPDATE projects SET ${keys.map(k => `${cols[k]} = ?`).join(', ')} WHERE id = ? AND book_id = ?`,
-        ...keys.map(k => (k === 'metaSchema' ? (c[k] == null ? null : JSON.stringify(c[k])) : k === 'trackPaid' ? (c[k] ? 1 : 0) : c[k])), id, bookId);
+        ...keys.map(k => (k === 'metaSchema' ? (c[k] == null ? null : JSON.stringify(c[k])) : (k === 'trackPaid' || k === 'excludeFromLedger') ? (c[k] ? 1 : 0) : c[k])), id, bookId);
     },
 
     async projectEntryCount(bookId, id) {
@@ -120,7 +121,7 @@ const createReportsRepo = (db, ledger) => {
            COALESCE(SUM(CASE WHEN e.direction = 'cr' THEN e.amount END), 0) AS cr,
            COALESCE(SUM(CASE WHEN e.direction = 'dr' THEN e.amount END), 0) AS dr
          FROM entries e JOIN funds f ON f.id = e.fund_id
-         WHERE e.book_id = ? AND e.deleted_at IS NULL AND e.exclude = 0 AND f.currency = ?
+         WHERE e.book_id = ? AND e.deleted_at IS NULL AND ${counted('e.')} AND f.currency = ?
          GROUP BY e.fund_id, y`, bookId, currency);
       return { funds, rows };
     },
@@ -130,7 +131,7 @@ const createReportsRepo = (db, ledger) => {
       const spec = PIVOT_ROWS[by];
       const dirSql = direction === 'dr' ? "e.direction = 'dr'" : direction === 'cr' ? "e.direction = 'cr'" : '1 = 1';
       const amount = direction === 'net' ? "CASE e.direction WHEN 'cr' THEN e.amount ELSE -e.amount END" : 'e.amount';
-      const where = ['e.book_id = ?', 'e.deleted_at IS NULL', 'e.exclude = 0', 'e.currency = ?', dirSql, notSkipped('e')];
+      const where = ['e.book_id = ?', 'e.deleted_at IS NULL', by === 'project' ? 'e.exclude = 0' : counted('e.'), 'e.currency = ?', dirSql, notSkipped('e')];
       const params = [bookId, currency];
       if (from) { where.push('e.date >= ?'); params.push(`${from}-01-01`); }
       if (to) { where.push('e.date <= ?'); params.push(`${to}-12-31`); }
@@ -148,7 +149,7 @@ const createReportsRepo = (db, ledger) => {
         `SELECT substr(e.date, 1, 7) AS month, e.fund_id AS fundId, f.name AS fundName,
            SUM(CASE e.direction WHEN 'cr' THEN e.amount ELSE -e.amount END) AS amount, AVG(e.rate) AS rate
          FROM entries e JOIN funds f ON f.id = e.fund_id JOIN categories c ON c.id = e.category_id
-         WHERE e.book_id = ? AND e.deleted_at IS NULL AND e.exclude = 0 AND e.currency = ? AND LOWER(c.name) = 'profit'
+         WHERE e.book_id = ? AND e.deleted_at IS NULL AND ${counted('e.')} AND e.currency = ? AND LOWER(c.name) = 'profit'
            ${fundId ? 'AND e.fund_id = ?' : ''}
          GROUP BY month, e.fund_id ORDER BY month, f.name`, bookId, currency, ...(fundId ? [fundId] : []));
     },

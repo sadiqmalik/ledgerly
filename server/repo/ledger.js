@@ -1,8 +1,10 @@
 // Ledger queries (D1): entries, balances, masters. All queries are scoped by book_id.
 const { AppError } = require('../errors');
 const { defaultCurrency } = require('../domain/locale');
+const { counted, notCounted, projectOut } = require('./counted');
 
 const ENTRY_SELECT = `SELECT e.*, f.name AS fund_name, p.name AS party_name, c.name AS category_name,
+    COALESCE(CASE WHEN ${projectOut('e.')} THEN 1 END, 0) AS project_excluded,
     (SELECT COUNT(*) FROM entry_documents ed JOIN documents d ON d.id = ed.document_id WHERE ed.entry_id = e.id AND d.book_id = e.book_id) AS doc_count
   FROM entries e
   JOIN funds f ON f.id = e.fund_id
@@ -15,7 +17,7 @@ const mapEntry = r => ({
   currency: r.currency, partyId: r.party_id, partyName: r.party_name,
   categoryId: r.category_id, categoryName: r.category_name, projectId: r.project_id,
   comment: r.comment, rate: r.rate, linkId: r.link_id, fxAmount: r.fx_amount, fxCurrency: r.fx_currency,
-  paidDate: r.paid_date, status: r.status, exclude: Boolean(r.exclude),
+  paidDate: r.paid_date, status: r.status, exclude: Boolean(r.exclude), projectExcluded: Boolean(r.project_excluded),
   meta: r.meta ? JSON.parse(r.meta) : null, createdAt: r.created_at, updatedAt: r.updated_at,
   docCount: r.doc_count ?? 0
 });
@@ -56,7 +58,7 @@ const filterSql = (bookId, f) => {
   if (f.project && f.project.length) idList('e.project_id', f.project);
   if (f.direction) add('e.direction = ?', f.direction);
   if (f.status && f.status.length) inList('e.status', f.status);
-  if (f.exclude !== undefined) add('e.exclude = ?', f.exclude);
+  if (f.exclude !== undefined) add(f.exclude ? notCounted('e.') : counted('e.'));
   if (f.linked === 1) add('e.link_id IS NOT NULL');
   if (f.linked === 0) add('e.link_id IS NULL');
   if (f.min !== undefined) add('e.amount >= ?', f.min);
@@ -194,7 +196,7 @@ const createLedgerRepo = db => {
     // Memo funds are left out unless the kind filter includes memo or the fund filter names funds.
     async openings(bookId, f, start) {
       if (!start) return [];
-      const where = ['f.book_id = ?', 'e.deleted_at IS NULL', 'e.exclude = 0', 'e.date < ?'];
+      const where = ['f.book_id = ?', 'e.deleted_at IS NULL', counted('e.'), 'e.date < ?'];
       const params = [bookId, start];
       if (f.fund && f.fund.length) { where.push(`f.id IN (${marks(f.fund)})`); params.push(...f.fund); }
       if (f.kind && f.kind.length) { where.push(`f.kind IN (${marks(f.kind)})`); params.push(...f.kind); }
@@ -219,7 +221,7 @@ const createLedgerRepo = db => {
         run(`SELECT e.currency AS currency,
                     COALESCE(SUM(CASE WHEN e.direction = 'cr' THEN e.amount END), 0) AS cr,
                     COALESCE(SUM(CASE WHEN e.direction = 'dr' THEN e.amount END), 0) AS dr
-             ${join} WHERE ${where} AND e.exclude = 0 GROUP BY e.currency`, ...params),
+             ${join} WHERE ${where} AND ${counted('e.')} GROUP BY e.currency`, ...params),
         run(`SELECT COUNT(*) AS n ${join} WHERE ${where}`, ...params)
       ]);
       // Never add different currencies together: totals is in the base currency (or the only
@@ -258,7 +260,7 @@ const createLedgerRepo = db => {
     async aggregateEntries(bookId, asOf) {
       const rows = await all(
         `SELECT fund_id, direction, SUM(amount) AS amount FROM entries
-         WHERE book_id = ? AND deleted_at IS NULL AND exclude = 0 ${asOf ? 'AND date <= ?' : ''}
+         WHERE book_id = ? AND deleted_at IS NULL AND ${counted()} ${asOf ? 'AND date <= ?' : ''}
          GROUP BY fund_id, direction`, ...(asOf ? [bookId, asOf] : [bookId]));
       return rows.map(r => ({ fundId: r.fund_id, direction: r.direction, amount: r.amount, date: '' }));
     },
@@ -273,7 +275,7 @@ const createLedgerRepo = db => {
         `SELECT COALESCE(SUM(CASE WHEN e.direction = 'cr' THEN e.amount END), 0) AS cr,
                 COALESCE(SUM(CASE WHEN e.direction = 'dr' THEN e.amount END), 0) AS dr
          FROM entries e JOIN funds f ON f.id = e.fund_id
-         WHERE e.book_id = ? AND e.deleted_at IS NULL AND e.exclude = 0 AND e.currency = ? AND f.kind <> 'memo'
+         WHERE e.book_id = ? AND e.deleted_at IS NULL AND ${counted('e.')} AND e.currency = ? AND f.kind <> 'memo'
            AND e.date >= ? AND e.date <= ?`, bookId, currency, `${year}-01-01`, asOf && asOf.slice(0, 4) === String(year) ? asOf : `${year}-12-31`);
       return { cr: row.cr, dr: row.dr };
     },
