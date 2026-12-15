@@ -787,7 +787,7 @@ A new ledger is a separate book, for example one for Company X. Each book has it
 
 - one fund named **General** in the base currency;
 - one account (holder) named **Cash**;
-- 20 default categories, which you can rename (except system categories).
+- 6 basic default categories (Opening, Remittance, Profit, Transfer, Conversion, Other), which you can rename (except system categories); add the rest in Settings.
 
 Then add your own funds and accounts in Settings.
 

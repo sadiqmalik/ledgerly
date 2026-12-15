@@ -27,14 +27,14 @@ describe('books and members', () => {
     assert.equal(res.body.baseCurrency, 'USD');
     assert.equal(res.body.role, 'admin');
     assert.ok(res.body.createdAt);
-    assert.equal(DEFAULT_CATEGORIES.length, 20);
-    assert.equal(await count('categories', 'acme-trading-co'), 20);
+    assert.equal(DEFAULT_CATEGORIES.length, 6);
+    assert.equal(await count('categories', 'acme-trading-co'), 6);
     const funds = await ctx.api.get('/api/books/acme-trading-co/funds');
     assert.deepEqual(funds.body.map(f => [f.name, f.kind, f.currency]), [['General', 'general', 'USD']]);
     const holders = await ctx.api.get('/api/books/acme-trading-co/holders');
     assert.deepEqual(holders.body.map(h => [h.name, h.kind, h.currency]), [['Cash', 'cash', 'USD']]);
     const cats = (await ctx.api.get('/api/books/acme-trading-co/categories')).body.map(c => c.name);
-    for (const name of ['Transfer', 'Conversion', 'Family support', 'Cash withdrawal', 'Charity']) assert.ok(cats.includes(name), name);
+    for (const name of ['Transfer', 'Conversion', 'Remittance', 'Profit', 'Other']) assert.ok(cats.includes(name), name);
     const list = (await ctx.api.get('/api/books')).body;
     const mine = list.find(b => b.id === 'acme-trading-co');
     assert.equal(mine.role, 'admin');

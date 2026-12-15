@@ -43,6 +43,8 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const dateClosed = isClosedDate(f.date);
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
+  // Picking a category switches the direction to that category's default (the user can still flip it afterwards).
+  const pickCategory = id => setF(s => ({ ...s, categoryId: id, direction: categories.find(c => c.id === id)?.defaultDirection || s.direction }));
   const quantityPreview = parseQuantityInput(f.quantity);
   const unitPricePreview = parseUnitPriceInput(f.unitPrice);
   const totalPreview = quantityPreview && unitPricePreview
@@ -131,7 +133,7 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Date"><input type="date" min="1900-01-01" max="9999-12-31" className={inputCls} value={f.date} onChange={e => set('date', e.target.value)} /></Field>
             <Field label="Category">
-              <Select className={inputCls} value={f.categoryId} onChange={e => set('categoryId', e.target.value)}>
+              <Select className={inputCls} value={f.categoryId} onChange={e => pickCategory(e.target.value)}>
                 <option value="">(none)</option>
                 {categories.filter(c => !c.archived || c.id === entry?.categoryId).map(c => <option key={c.id} value={c.id}>{c.name}{c.archived ? ' (archived)' : ''}</option>)}
               </Select>
@@ -157,12 +159,7 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
               <input className={inputCls} value={f.meta[k] || ''} onChange={e => setF(s => ({ ...s, meta: { ...s.meta, [k]: e.target.value } }))} />
             </Field>
           ))}
-                      <Field label="Status">
-              <Select className={inputCls} value={f.status} onChange={e => set('status', e.target.value)}>
-                <option value="pending">pending</option>
-                <option value="paid">paid</option>
-              </Select>
-            </Field>
+            <SideSwitch label="Paid" hint="On: paid. Off: still pending." offValue="pending" onValue="paid" value={f.status} onChange={v => set('status', v)} disabled={ro || busy} />
             {f.status === 'paid' && (
               <Field label="Paid date"><input type="date" min="1900-01-01" max="9999-12-31" className={inputCls} value={f.paidDate} onChange={e => set('paidDate', e.target.value)} /></Field>
             )}
