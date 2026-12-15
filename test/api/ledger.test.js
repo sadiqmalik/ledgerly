@@ -87,7 +87,7 @@ describe('ledger data API', () => {
     assert.deepEqual(await totals(), before);
   });
 
-  it('a closed project takes no new or moved-in entries until it is reopened', async () => {
+  it('a closed project takes no new, moved-in or changed entries until it is reopened', async () => {
     const project = await ctx.api.post(`${U}/projects`).send({ name: 'Finished trip', kind: 'trip', fundId: 'checking' });
     const pid = project.body.id;
     const inside = await post(entry({ projectId: pid, comment: 'before closing' }), editor);
@@ -106,10 +106,9 @@ describe('ledger data API', () => {
     assert.equal(moved.status, 409);
     assert.equal((await editor.get(`${U}/entries?project=${pid}`)).body.count, 1);
 
-    // An entry already in the closed project can still be edited (its project is unchanged) or taken out.
-    const edited = await editor.put(`${U}/entries/${inside.body.id}`).send({ comment: 'tidied', projectId: pid });
-    assert.equal(edited.status, 200);
-    assert.equal((await editor.put(`${U}/entries/${inside.body.id}`).send({ projectId: null })).status, 200);
+    // An entry already in the closed project is read-only too: no edit, and it cannot be taken out either.
+    assert.equal((await editor.put(`${U}/entries/${inside.body.id}`).send({ comment: 'tidied', projectId: pid })).status, 409);
+    assert.equal((await editor.put(`${U}/entries/${inside.body.id}`).send({ projectId: null })).status, 409);
 
     // Reopen the project and the assignment works again.
     assert.equal((await ctx.api.put(`${U}/projects/${pid}`).send({ status: 'open' })).status, 200);

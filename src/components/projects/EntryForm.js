@@ -46,7 +46,7 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
   useEffect(() => {
     if (!copyOf) return undefined;
     let off = false;
-    api.get(`/books/${bookId}/projects`).then(r => { if (!off) setTargets((Array.isArray(r.data) ? r.data : []).filter(p => p.status !== 'closed' && p.fundId)); }).catch(() => {});
+    api.get(`/books/${bookId}/projects`).then(r => { if (off) return; const open = (Array.isArray(r.data) ? r.data : []).filter(p => p.status !== 'closed' && p.fundId); setTargets(open); setTargetId(id => (open.some(p => p.id === id) ? id : open[0]?.id || id)); }).catch(() => {});
     return () => { off = true; };
   }, [bookId, copyOf]);
   const [err, setErr] = useState('');
@@ -103,7 +103,7 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
         });
         if (Object.keys(body).length) await api.put(`/books/${bookId}/entries/${entry.id}`, body);
       } else {
-        const dest = copyOf ? (targets.find(p => p.id === targetId) || project) : project;
+        const dest = copyOf ? (targets.find(p => p.id === targetId) || targets[0] || project) : project;
         await api.post(`/books/${bookId}/entries`, { ...common, fundId: dest.fundId, projectId: dest.id });
       }
       onSaved();
@@ -116,7 +116,8 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
     catch (ex) { setErr(errorMessage(ex)); setBusy(false); }
   };
 
-  const ro = !canEdit || entryClosed;
+  const projectClosed = project.status === 'closed'; // a closed project's entries are read-only; they can still be duplicated
+  const ro = !canEdit || entryClosed || projectClosed;
   if (refunding) return <RefundEntry entry={entry} onClose={() => setRefunding(false)} onSaved={onSaved} />;
 
   if (editing && (ro || !editMode)) {
@@ -132,9 +133,11 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
     return (
       <RecordView title="Entry" onClose={onClose}
         headline={<Amount currency={entry.currency || cur} minor={entry.amount} tone={entry.direction} />}
-        chips={[entry.direction === 'cr' ? 'Credit' : 'Debit', entry.exclude && 'Excluded from totals', entryClosed && `\u{1F512} Closed year ${entry.date.slice(0, 4)}`]}
+        chips={[entry.direction === 'cr' ? 'Credit' : 'Debit', entry.exclude && 'Excluded from totals', projectClosed && 'Project closed', entryClosed && `\u{1F512} Closed year ${entry.date.slice(0, 4)}`]}
         rows={rows}
-        headerActions={!ro && (
+        headerActions={ro ? (canEdit && projectClosed && !entryClosed && !entry.linkId && onDuplicate && (
+          <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(entry)} />
+        )) : (
           <>
             <IconButton icon="edit" label="Edit" placement="below" onClick={() => setEditMode(true)} />
             {!entry.linkId && <IconButton icon="refund" label="Refund / Balance" placement="below" onClick={() => setRefunding(true)} disabled={busy} />}

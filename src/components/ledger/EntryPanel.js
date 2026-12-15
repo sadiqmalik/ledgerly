@@ -132,7 +132,9 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
   // A duplicate is a new, unsaved entry (no id) pre-filled from another one; Save creates it.
   const isNew = !entry.id;
   const entryClosed = !isNew && isClosedDate(entry.date);
-  const canEdit = mayEdit && !entryClosed;
+  // An entry of a closed project is read-only (the server refuses changes); reopen the project to edit it.
+  const projectClosed = !isNew && !!entry.projectId && projectNames[entry.projectId]?.status === 'closed';
+  const canEdit = mayEdit && !entryClosed && !projectClosed;
   const linked = Boolean(entry.linkId);
   const [f, setF] = useState({
     date: entry.date, fundId: entry.fundId, direction: entry.direction,
@@ -284,6 +286,7 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
           entry.direction === 'cr' ? 'Credit' : 'Debit',
           entry.exclude && 'Excluded from totals',
           !entry.exclude && entry.projectExcluded && 'Project excluded from ledger',
+          projectClosed && 'Project closed',
           entryClosed && `\u{1F512} Closed year ${entry.date.slice(0, 4)}`,
           linked && '\u2194 Linked transfer',
         ]}
@@ -298,7 +301,9 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
           { label: 'Rate %', value: entry.rate == null ? '' : String(entry.rate) },
           { label: 'Comment', value: entry.comment ? <RichComment text={entry.comment} /> : null, wide: true },
         ]}
-        headerActions={canEdit && (
+        headerActions={!canEdit && mayEdit && projectClosed && !entryClosed && !linked && onDuplicate ? (
+          <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(entry)} />
+        ) : canEdit && (
           <>
             <IconButton icon="edit" label="Edit" placement="below" onClick={() => setEditing(true)} />
             {!linked && <IconButton icon="refund" label="Refund / Balance" placement="below" onClick={() => setRefunding(true)} disabled={busy} />}

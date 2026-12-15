@@ -283,7 +283,7 @@ export default function ProjectDetail({ id }) {
       )}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-foreground">Entries</h3>
-        {canEdit && closed && <span className="text-sm text-muted-foreground">This project is closed. Reopen it to add or move entries into it.</span>}
+        {canEdit && closed && <span className="text-sm text-muted-foreground">This project is closed, so its entries are read-only. Reopen it to add, change or move entries.</span>}
       </div>
       {!!entries.length && (
         <div className="space-y-2">
@@ -317,7 +317,7 @@ export default function ProjectDetail({ id }) {
             {filtered.map(e => (
               <li key={e.id} style={currencyRowStyle(e.currency, book.baseCurrency)} tabIndex={0} onClick={() => pick(e)} onKeyDown={ev => { if (ev.key === 'Enter') pick(e); }}
                 className={`flex min-w-0 items-center gap-3 px-3 py-1.5 text-sm sm:gap-3 ${rowCls(e)} ${e.exclude ? 'bg-muted/40 opacity-80' : ''} ${selection.isSelected(e.id) ? 'bg-accent/10' : ''}`}>
-                {canEdit && (
+                {canEdit && !closed && (
                   <input type="checkbox" aria-label="Select entry" checked={selection.isSelected(e.id)} onChange={() => selection.toggle(e.id)}
                     disabled={Boolean(e.linkId) || isClosedDate(e.date)}
                     title={e.linkId ? 'Linked transfer legs cannot be changed in bulk' : isClosedDate(e.date) ? 'This year is closed' : undefined}
@@ -339,7 +339,7 @@ export default function ProjectDetail({ id }) {
                   <Amount currency={e.currency || cur} minor={e.amount} tone={e.direction} className="font-semibold" />
                   <div className="text-xs text-muted-foreground"><QuantityPriceText entry={e} currency={e.currency || cur} /></div>
                 </div>
-                {canEdit && <ExcludeSwitch entry={e} onChanged={refresh} />}
+                {canEdit && !closed && <ExcludeSwitch entry={e} onChanged={refresh} />}
               </li>
             ))}
           </ul>

@@ -97,6 +97,18 @@ describe('projects, reports and years API', () => {
     assert.equal(await bal(), before);
   });
 
+  it('entries of a closed project are read-only (change, delete, bulk, refund) until it is reopened', async () => {
+    const pid = (await editor.post(`${U}/projects`).send({ name: 'Done', kind: 'trip', fundId: 'checking' })).body.id;
+    const e = await add({ projectId: pid, amount: 400 });
+    await editor.put(`${U}/projects/${pid}`).send({ status: 'closed' });
+    assert.equal((await editor.put(`${U}/entries/${e.id}`).send({ comment: 'x' })).status, 409);
+    assert.equal((await editor.delete(`${U}/entries/${e.id}`)).status, 409);
+    assert.equal((await editor.post(`${U}/entries/bulk`).send({ ids: [e.id], changes: { exclude: true } })).status, 409);
+    assert.equal((await editor.post(`${U}/entries/${e.id}/refund`).send({ date: '2025-03-02' })).status, 409);
+    await editor.put(`${U}/projects/${pid}`).send({ status: 'open' });
+    assert.equal((await editor.put(`${U}/entries/${e.id}`).send({ comment: 'x' })).status, 200);
+  });
+
   it('yearly report: continuity across years, transfers counted, memo fund left out of total', async () => {
     await add({ date: '2024-06-01', fundId: 'checking', direction: 'cr', amount: 10000 });
     await add({ date: '2024-07-01', fundId: 'memo1', direction: 'cr', amount: 777 });

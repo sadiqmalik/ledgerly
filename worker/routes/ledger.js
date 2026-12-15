@@ -89,6 +89,14 @@ const registerLedgerRoutes = (app, { repo }) => {
     }
   };
 
+  // Entries of a closed project are read-only (no change, delete or refund); reopen the project first.
+  const assertProjectsOpen = async (b, ...projectIds) => {
+    for (const pid of new Set(projectIds.filter(Boolean))) {
+      const project = await L.inBook('projects', b, pid);
+      if (project && project.status === 'closed') throw new AppError('This project is closed, so its entries are read-only. Reopen the project to change them.', 409);
+    }
+  };
+
   // Resolves partyId / partyName to { partyId, stmt } where stmt creates a new party.
   const resolveParty = async (b, body) => {
     if (body.partyId) {
@@ -183,6 +191,7 @@ const registerLedgerRoutes = (app, { repo }) => {
       for (const o of olds) projectOnly(c, o.project_id);
       if (ch.projectId === null) projectOnly(c, null);
     }
+    await assertProjectsOpen(b, ...olds.map(o => o.project_id));
     const linked = olds.filter(o => o.link_id).length;
     if (linked) throw new AppError(`${linked} linked transfer legs cannot be changed in bulk`, 409);
     if (fund) {
@@ -221,6 +230,7 @@ const registerLedgerRoutes = (app, { repo }) => {
     if (!old) throw notFound('Entry');
     projectOnly(c, old.project_id, Boolean(old.link_id));
     if (body.projectId === null) projectOnly(c, null);
+    await assertProjectsOpen(b, old.project_id);
     await assertOpen(repo, b, old.date, body.date);
     const now = nowIso();
 
@@ -300,6 +310,7 @@ const registerLedgerRoutes = (app, { repo }) => {
     const old = await L.getEntryRaw(b, c.req.param('id'));
     if (!old) throw notFound('Entry');
     projectOnly(c, old.project_id, Boolean(old.link_id));
+    await assertProjectsOpen(b, old.project_id);
     await assertOpen(repo, b, old.date);
     const other = old.link_id ? await L.linkedLeg(b, old.link_id, old.id) : null;
     if (other) await assertOpen(repo, b, other.date);
@@ -317,6 +328,7 @@ const registerLedgerRoutes = (app, { repo }) => {
     if (!src) throw notFound('Entry');
     projectOnly(c, src.project_id, Boolean(src.link_id));
     if (src.link_id) throw new AppError('Transfer legs cannot be refunded; delete and recreate the transfer', 409);
+    await assertProjectsOpen(b, src.project_id);
     const fund = await L.inBook('funds', b, src.fund_id);
     if (!fund) throw notFound('Fund');
     assertActive(fund);
