@@ -116,7 +116,7 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
     catch (ex) { setErr(errorMessage(ex)); setBusy(false); }
   };
 
-  const projectClosed = project.status === 'closed'; // a closed project's entries are read-only; they can still be duplicated
+  const projectClosed = editing && project.status === 'closed'; // a closed project's entries are read-only; they can still be duplicated
   const ro = !canEdit || entryClosed || projectClosed;
   if (refunding) return <RefundEntry entry={entry} onClose={() => setRefunding(false)} onSaved={onSaved} />;
 
