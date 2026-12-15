@@ -12,21 +12,22 @@ import Summary, { Row, Breakdown } from './Summary';
 import { KINDS, dateRange, projectYears, chipCls } from './shared';
 import Select from '../common/Select';
 
+const BOTH = ['open', 'closed'];
 const list = (p, k) => (p.get(k) || '').split(',').filter(Boolean);
 
-// #/projects?kind=&fund=&status=&year=&q=&sort= ; no status means open, status=all means both.
+// #/projects?kind=&fund=&status=&year=&q=&sort= ; no status means both open and closed; status=open, closed or open,closed pick them.
 function readHash() {
   const p = new URLSearchParams((window.location.hash.split('?')[1]) || '');
   const status = list(p, 'status');
   return {
     kind: list(p, 'kind'), fund: list(p, 'fund'), year: list(p, 'year'), q: p.get('q') || '', sort: p.get('sort') || 'newest',
-    status: p.get('status') === 'all' ? [] : status.length ? status : ['open'],
+    status: status.some(x => x === 'open' || x === 'closed') ? status.filter(x => x === 'open' || x === 'closed') : BOTH,
   };
 }
 function writeHash(f) {
   const p = new URLSearchParams();
   ['kind', 'fund', 'year'].forEach(k => { if (f[k].length) p.set(k, f[k].join(',')); });
-  if (!f.status.length) p.set('status', 'all'); else if (!(f.status.length === 1 && f.status[0] === 'open')) p.set('status', f.status.join(','));
+  if (f.status.length === 1) p.set('status', f.status[0]);
   if (f.q) p.set('q', f.q);
   if (f.sort !== 'newest') p.set('sort', f.sort);
   const s = p.toString();
@@ -92,7 +93,7 @@ export default function ProjectList() {
   const useSel = sel.length >= 2;
   const scope = useSel ? sel : shown;
   const tot = sumOf(scope);
-  const active = f.kind.length + f.fund.length + f.year.length + (f.q ? 1 : 0) + (f.status.length === 1 && f.status[0] === 'open' ? 0 : 1);
+  const active = f.kind.length + f.fund.length + f.year.length + (f.q ? 1 : 0) + (f.status.length === 1 ? 1 : 0);
 
   const breakdown = keyFn => {
     const m = new Map();
@@ -104,7 +105,7 @@ export default function ProjectList() {
   const byFund = breakdown(p => ({ key: p.fundId, label: p.fundName, note: fundOf(p.fundId)?.kind === 'memo' ? 'memo, not in balance' : undefined }));
 
   const toggle = id => setPicked(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
-  const clearAll = () => { setF({ kind: [], fund: [], year: [], q: '', sort: f.sort, status: ['open'] }); writeHash({ kind: [], fund: [], year: [], q: '', sort: f.sort, status: ['open'] }); };
+  const clearAll = () => { setF({ kind: [], fund: [], year: [], q: '', sort: f.sort, status: BOTH }); writeHash({ kind: [], fund: [], year: [], q: '', sort: f.sort, status: BOTH }); };
 
   const summary = (
     <>

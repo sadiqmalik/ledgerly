@@ -1,6 +1,8 @@
 export const KINDS = ['trip', 'medical', 'event', 'other'];
 
 export const kindBadge = 'rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground';
+// Solid dark pill so a closed project is obvious at a glance.
+export const closedBadge = 'rounded bg-foreground px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-background';
 
 export const metaPrefill = kind =>
   kind === 'medical'

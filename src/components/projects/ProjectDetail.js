@@ -22,7 +22,7 @@ import MultiSelect, { NONE } from '../common/MultiSelect';
 import Summary, { Row } from './Summary';
 import ProjectForm from './ProjectForm';
 import EntryForm from './EntryForm';
-import { kindBadge, dateRange, BudgetBar, labelOf } from './shared';
+import { kindBadge, closedBadge, dateRange, BudgetBar, labelOf } from './shared';
 import Select from '../common/Select';
 import IconButton from '../common/IconButton';
 
@@ -207,7 +207,7 @@ export default function ProjectDetail({ id }) {
           <h2 className="text-xl font-semibold text-foreground">{project.name}</h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span className={kindBadge}>{project.kind}</span>
-            <span className={kindBadge}>{project.status}</span>
+            <span className={closed ? closedBadge : kindBadge}>{project.status}</span>
             {project.excludeFromLedger && <span className={kindBadge} title="Its entries do not count in fund balances, Ledger totals or reports">excluded from ledger</span>}
             <FundChip fund={fund} fundId={project.fundId} name={project.fundName} />
             <span>{dateRange(project)}</span>
@@ -219,7 +219,7 @@ export default function ProjectDetail({ id }) {
         {canEdit && (<>
             <IconButton icon="edit" label="Edit" onClick={() => setEditing(true)} />
             <IconButton icon="copy" label="Duplicate" onClick={() => setDuplicating(true)} />
-            <button type="button" className={btnSecondary} onClick={toggleClosed}>{closed ? 'Reopen' : 'Close'}</button>
+            <Toggle compact label="Open" ariaLabel="Project open" checked={!closed} onChange={toggleClosed} />
             {t0srv.count === 0 && <IconButton icon="delete" label="Delete" tone="danger" onClick={del} />}
         </>)}
         </div>

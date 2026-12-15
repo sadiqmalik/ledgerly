@@ -1,7 +1,7 @@
 import React from 'react';
 import Amount from '../common/Amount';
 import FundDot from '../common/FundDot';
-import { kindBadge, dateRange, BudgetBar } from './shared';
+import { kindBadge, closedBadge, dateRange, BudgetBar } from './shared';
 import { StampFooter } from '../common/Stamp';
 import { Toggle } from '../settings/ui';
 
@@ -13,11 +13,11 @@ export default function ProjectCard({ project: p, fund, base, currency, foreign,
   return (
     <div role="link" tabIndex={0} onClick={() => onOpen(p.id)}
       onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(p.id); }}
-      className={`flex h-full cursor-pointer flex-col rounded-xl border bg-card p-4 text-foreground hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${picked ? 'border-accent' : 'border-border'} ${p.status === 'closed' ? 'opacity-70' : ''}`}>
+      className={`flex h-full cursor-pointer flex-col rounded-xl border p-4 text-foreground hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${picked ? 'border-accent' : 'border-border'} ${p.status === 'closed' ? 'border-dashed bg-muted/70' : 'bg-card'}`}>
       <div className="flex items-start justify-between gap-2">
         <h2 className="min-w-0 truncate text-lg font-semibold" title={p.name}>{p.name}</h2>
         <span className="flex shrink-0 items-center gap-1.5">
-          {p.status === 'closed' && <span className={kindBadge}>closed</span>}
+          {p.status === 'closed' && <span className={closedBadge}>closed</span>}
           <span className="flex" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} title="Select for bulk actions">
             <Toggle compact ariaLabel={`Select ${p.name}`} checked={picked} onChange={() => onToggle(p.id)} />
           </span>
