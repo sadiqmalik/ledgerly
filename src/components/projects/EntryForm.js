@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CommentBox, RichComment } from '../common/RichText';
 import Modal from '../common/Modal';
 import RefundEntry from '../common/RefundEntry';
@@ -40,6 +40,15 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
     exclude: !!src?.exclude,
   }));
   const [party, setParty] = useState(src?.partyName || '');
+  // Duplicating can send the copy to another open project (it then uses that project's fund).
+  const [targets, setTargets] = useState([]);
+  const [targetId, setTargetId] = useState(project.id);
+  useEffect(() => {
+    if (!copyOf) return undefined;
+    let off = false;
+    api.get(`/books/${bookId}/projects`).then(r => { if (!off) setTargets((Array.isArray(r.data) ? r.data : []).filter(p => p.status !== 'closed' && p.fundId)); }).catch(() => {});
+    return () => { off = true; };
+  }, [bookId, copyOf]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [refunding, setRefunding] = useState(false);
@@ -94,7 +103,8 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
         });
         if (Object.keys(body).length) await api.put(`/books/${bookId}/entries/${entry.id}`, body);
       } else {
-        await api.post(`/books/${bookId}/entries`, { ...common, fundId: project.fundId, projectId: project.id });
+        const dest = copyOf ? (targets.find(p => p.id === targetId) || project) : project;
+        await api.post(`/books/${bookId}/entries`, { ...common, fundId: dest.fundId, projectId: dest.id });
       }
       onSaved();
     } catch (ex) { setErr(errorMessage(ex)); setBusy(false); }
@@ -156,6 +166,13 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
               </Select>
             </Field>
           </div>
+          {copyOf && targets.length > 1 && (
+            <Field label="Project">
+              <Select className={inputCls} value={targetId} onChange={e => setTargetId(e.target.value)}>
+                {targets.slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </Select>
+            </Field>
+          )}
           <QuantityPriceFields
             idPrefix="project-entry"
             quantity={f.quantity}
