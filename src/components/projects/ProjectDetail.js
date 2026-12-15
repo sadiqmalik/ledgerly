@@ -32,7 +32,7 @@ const Status = ({ e, track }) => (
       {e.status || 'pending'}
     </span>}
     {track && e.status === 'paid' && e.paidDate && <span className="ml-1 text-xs text-muted-foreground">{e.paidDate}</span>}
-    {e.exclude && <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">excluded</span>}
+    {e.exclude && <span className="ml-1 rounded border border-border bg-background px-1.5 py-0.5 text-xs text-foreground">excluded</span>}
   </>
 );
 
@@ -315,7 +315,7 @@ export default function ProjectDetail({ id }) {
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card" style={{ listStyle: 'none' }}>
             {filtered.map(e => (
               <li key={e.id} style={currencyRowStyle(e.currency, book.baseCurrency)} tabIndex={0} onClick={() => pick(e)} onKeyDown={ev => { if (ev.key === 'Enter') pick(e); }}
-                className={`flex min-w-0 items-center gap-3 px-3 py-1.5 text-sm sm:gap-3 ${rowCls(e)} ${e.exclude ? 'opacity-50' : ''} ${selection.isSelected(e.id) ? 'bg-accent/10' : ''}`}>
+                className={`flex min-w-0 items-center gap-3 px-3 py-1.5 text-sm sm:gap-3 ${rowCls(e)} ${e.exclude ? 'bg-muted/40 opacity-80' : ''} ${selection.isSelected(e.id) ? 'bg-accent/10' : ''}`}>
                 {canEdit && (
                   <input type="checkbox" aria-label="Select entry" checked={selection.isSelected(e.id)} onChange={() => selection.toggle(e.id)}
                     disabled={Boolean(e.linkId) || isClosedDate(e.date)}
