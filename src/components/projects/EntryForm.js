@@ -166,7 +166,7 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
               </Select>
             </Field>
           </div>
-          {copyOf && targets.length > 1 && (
+          {copyOf && targets.length > 0 && (
             <Field label="Project">
               <Select className={inputCls} value={targetId} onChange={e => setTargetId(e.target.value)}>
                 {targets.slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
