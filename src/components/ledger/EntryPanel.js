@@ -92,7 +92,7 @@ function EntryDocuments({ bookId, entryId, canChange, onChanged }) {
 }
 
 // Read-only list of the documents linked to an entry (viewers, closed years).
-function EntryDocumentsView({ bookId, entryId }) {
+export function EntryDocumentsView({ bookId, entryId }) {
   const [linked, setLinked] = useState([]);
   const base = `/books/${bookId}/documents`;
   useEffect(() => {

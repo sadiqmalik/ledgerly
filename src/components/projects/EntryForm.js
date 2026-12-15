@@ -8,18 +8,21 @@ import { errorMessage, findParty, todayISO } from '../common/format';
 import PartyInput from '../common/PartyInput';
 import ConfirmDialog from '../common/ConfirmDialog';
 import QuantityPriceFields from '../common/QuantityPriceFields';
-import { Field, Check, Toggle, SideSwitch, inputCls, btnPrimary, btnSecondary, btnDanger } from '../settings/ui';
+import { Field, Check, Toggle, SideSwitch, inputCls, btnPrimary, btnSecondary } from '../settings/ui';
 import { amountMinorFromQuantityAndUnitPrice, parseQuantityInput, parseUnitPriceInput, quantityPriceFromEntry, validateQuantityPriceInputs } from '../../utils/entryQuantityPrice.mjs';
 import Select from '../common/Select';
 import RecordView from '../common/RecordView';
 import Amount from '../common/Amount';
+import IconButton from '../common/IconButton';
+import { EntryDocumentsView } from '../ledger/EntryPanel';
 
 // Add (entry == null) or edit/delete one project entry. Errors (423 year closed, ...) show inline.
 export default function EntryForm({ bookId, project, metaKeys, labelOf, categories, entry, copyOf, canEdit, onClose, onSaved, onDuplicate }) {
   const editing = !!entry;
   // A duplicate (copyOf) pre-fills everything from another entry, dated today; Save creates a new entry.
   const src = entry || copyOf;
-  const { isClosedDate, funds, book, parties } = useLedger();
+  const { isClosedDate, funds, book, parties, can } = useLedger();
+  const [editMode, setEditMode] = useState(!entry); // an existing entry opens as a read-only view first, like Ledger entries
   const cur = funds.find(x => x.id === project.fundId)?.currency || book.baseCurrency;
   const entryClosed = editing && isClosedDate(entry.date);
   const entryQP = quantityPriceFromEntry(src || {});
@@ -106,7 +109,7 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
   const ro = !canEdit || entryClosed;
   if (refunding) return <RefundEntry entry={entry} onClose={() => setRefunding(false)} onSaved={onSaved} />;
 
-  if (editing && ro) {
+  if (editing && (ro || !editMode)) {
     const catName = categories.find(c => c.id === entry.categoryId)?.name;
     const rows = [
       { label: 'Date', value: entry.date },
@@ -119,14 +122,29 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
     return (
       <RecordView title="Entry" onClose={onClose}
         headline={<Amount currency={entry.currency || cur} minor={entry.amount} tone={entry.direction} />}
-        chips={[entry.direction === 'cr' ? 'Credit' : 'Debit', entry.exclude && 'Excluded from totals', entryClosed && 'Closed year']}
-        rows={rows} />
+        chips={[entry.direction === 'cr' ? 'Credit' : 'Debit', entry.exclude && 'Excluded from totals', entryClosed && `\u{1F512} Closed year ${entry.date.slice(0, 4)}`]}
+        rows={rows}
+        headerActions={!ro && (
+          <>
+            <IconButton icon="edit" label="Edit" placement="below" onClick={() => setEditMode(true)} />
+            {!entry.linkId && <IconButton icon="refund" label="Refund / Balance" placement="below" onClick={() => setRefunding(true)} disabled={busy} />}
+            {!entry.linkId && onDuplicate && <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(entry)} disabled={busy} />}
+            <IconButton icon="delete" label="Delete" tone="danger" placement="below" onClick={() => setConfirmingDelete(true)} disabled={busy} />
+          </>
+        )}>
+        {err && <div className="alert alert-error" role="alert">{err}</div>}
+        {can('documents') && <EntryDocumentsView bookId={book.id} entryId={entry.id} />}
+        {confirmingDelete && (
+          <ConfirmDialog title="Delete entry?" message="Delete this entry?" confirmLabel="Delete" tone="danger" busy={busy}
+            onConfirm={async () => { await remove(); setConfirmingDelete(false); }} onCancel={() => setConfirmingDelete(false)} />
+        )}
+      </RecordView>
     );
   }
 
   return (
     <>
-    <Modal title={editing ? (ro ? 'Entry' : 'Edit entry') : copyOf ? 'Duplicate entry' : 'Add entry'} onClose={onClose}>
+    <Modal title={editing ? 'Edit entry' : copyOf ? 'Duplicate entry' : 'Add entry'} onClose={editing ? () => { setEditMode(false); setErr(''); } : onClose}>
       <form onSubmit={submit} className="space-y-5">
         <fieldset disabled={ro || busy} className="m-0 min-w-0 space-y-4 border-0 p-0">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -176,36 +194,19 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
           <Toggle label="Count in ledger totals" hint="Off keeps the entry as a record, dimmed, but leaves it out of the fund balance and all totals." checked={!f.exclude} onChange={v => set('exclude', !v)} />
           </div>
         </fieldset>
-        {editing && !ro && !entry.linkId && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={btnSecondary} disabled={busy} onClick={() => setRefunding(true)}>Refund / Balance</button>
-            {onDuplicate && <button type="button" className={btnSecondary} disabled={busy} onClick={() => onDuplicate(entry)}>Duplicate</button>}
-          </div>
-        )}
         {(dateClosed || entryClosed) && <p role="alert" className="text-sm text-negative">{(entryClosed ? entry.date : f.date).slice(0, 4)} is closed. {entryClosed ? 'Reopen it in Settings \u203a Years to make changes.' : 'Pick a date in an open year, or reopen it in Settings \u203a Years.'}</p>}
         {err && <p role="alert" className="text-sm text-negative">{err}</p>}
         {!ro && (
           <div className="flex items-center justify-between gap-2 border-t border-border pt-4">
-            {editing && !entryClosed ? <button type="button" className={btnDanger} disabled={busy} onClick={() => setConfirmingDelete(true)}>Delete</button> : <span />}
+            <span />
             <div className="flex gap-2">
-              <button type="button" className={btnSecondary} onClick={onClose}>Cancel</button>
+              <button type="button" className={btnSecondary} onClick={editing ? () => { setEditMode(false); setErr(''); } : onClose}>Cancel</button>
               <button type="submit" className={btnPrimary} disabled={busy || dateClosed}>{editing ? 'Save' : 'Add'}</button>
             </div>
           </div>
         )}
       </form>
     </Modal>
-    {confirmingDelete && (
-      <ConfirmDialog
-        title="Delete entry?"
-        message="Delete this entry?"
-        confirmLabel="Delete"
-        tone="danger"
-        busy={busy}
-        onConfirm={async () => { await remove(); setConfirmingDelete(false); }}
-        onCancel={() => setConfirmingDelete(false)}
-      />
-    )}
     </>
   );
 }
