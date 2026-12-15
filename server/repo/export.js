@@ -12,7 +12,7 @@ const mapParty = r => {
 };
 const mapProject = r => ({
   id: r.id, name: r.name, kind: r.kind, fundId: r.fund_id, startsOn: r.starts_on, endsOn: r.ends_on, budget: r.budget,
-  metaSchema: r.meta_schema ? JSON.parse(r.meta_schema) : null, status: r.status
+  metaSchema: r.meta_schema ? JSON.parse(r.meta_schema) : null, status: r.status, trackPaid: !!r.track_paid
 });
 const mapClose = r => ({ year: r.year, closedAt: r.closed_at, closedBy: r.closed_by, snapshot: r.snapshot ? JSON.parse(r.snapshot) : null });
 const mapDocument = r => ({

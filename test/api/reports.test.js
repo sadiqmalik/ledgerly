@@ -70,6 +70,8 @@ describe('projects, reports and years API', () => {
     assert.equal(upd.status, 200);
     assert.deepEqual(upd.body.metaKeys, ['hotel']);
     assert.deepEqual(upd.body.metaSchema, [{ key: 'hotel', label: 'Hotel' }]);
+    assert.equal(upd.body.trackPaid, false);
+    assert.equal((await editor.put(`${U}/projects/${pid}`).send({ trackPaid: true })).body.trackPaid, true);
     assert.equal((await editor.put(`${U}/projects/${pid}`).send({ status: 'closed' })).body.status, 'closed');
     assert.equal((await viewer.get(`${U}/projects`)).body.length, 0);
     assert.equal((await viewer.get(`${U}/projects?all=1`)).body.length, 1);

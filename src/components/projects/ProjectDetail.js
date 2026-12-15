@@ -26,12 +26,12 @@ import { kindBadge, dateRange, BudgetBar, labelOf } from './shared';
 import Select from '../common/Select';
 import IconButton from '../common/IconButton';
 
-const Status = ({ e }) => (
+const Status = ({ e, track }) => (
   <>
-    <span className={`rounded px-1.5 py-0.5 text-xs ${e.status === 'paid' ? 'bg-muted text-positive' : 'bg-muted text-muted-foreground'}`}>
+    {track && <span className={`rounded px-1.5 py-0.5 text-xs ${e.status === 'paid' ? 'bg-muted text-positive' : 'bg-muted text-muted-foreground'}`}>
       {e.status || 'pending'}
-    </span>
-    {e.status === 'paid' && e.paidDate && <span className="ml-1 text-xs text-muted-foreground">{e.paidDate}</span>}
+    </span>}
+    {track && e.status === 'paid' && e.paidDate && <span className="ml-1 text-xs text-muted-foreground">{e.paidDate}</span>}
     {e.exclude && <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">excluded</span>}
   </>
 );
@@ -289,9 +289,9 @@ export default function ProjectDetail({ id }) {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
             <MultiSelect label="Category" allLabel="All categories" value={fCat} onChange={setFCat} options={catOpts} noneLabel="(none)" />
             <MultiSelect label="Party" allLabel="All parties" value={fParty} onChange={setFParty} options={partyOpts} noneLabel="(none)" />
-            <Select aria-label="Status" className={`${inputCls} !mt-0`} value={fStatus} onChange={e => setFStatus(e.target.value)}>
+            {project.trackPaid && <Select aria-label="Status" className={`${inputCls} !mt-0`} value={fStatus} onChange={e => setFStatus(e.target.value)}>
               <option value="">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option>
-            </Select>
+            </Select>}
             {hasIn && <Select aria-label="Direction" className={`${inputCls} !mt-0`} value={fDir} onChange={e => setFDir(e.target.value)}>
               <option value="">Debit and credit</option><option value="dr">Debit (out)</option><option value="cr">Credit (in / refunds)</option>
             </Select>}
@@ -331,7 +331,7 @@ export default function ProjectDetail({ id }) {
                   <div className="flex flex-wrap items-center gap-x-2.5 text-xs leading-tight text-muted-foreground">
                     <CategoryTag categoryId={e.categoryId} name={e.categoryName} />
                     {keys.filter(k => e.meta?.[k]).map(k => <span key={k}>{lbl(k)}: {e.meta[k]}</span>)}
-                    <Status e={e} />
+                    <Status e={e} track={project.trackPaid} />
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
@@ -405,8 +405,8 @@ export default function ProjectDetail({ id }) {
       <Row label="Total out (debit)"><Amount currency={totalCur} minor={t.out} /></Row>
       <Row label="Total in (credit / refunds)"><Amount currency={totalCur} minor={t.in} /></Row>
       <Row label="Net spent" strong><Amount currency={totalCur} minor={t.spent} /></Row>
-      <Row label="Paid"><Amount currency={totalCur} minor={t.paid} /></Row>
-      <Row label="Pending"><Amount currency={totalCur} minor={t.pending} /></Row>
+      {project.trackPaid && <Row label="Paid"><Amount currency={totalCur} minor={t.paid} /></Row>}
+      {project.trackPaid && <Row label="Pending"><Amount currency={totalCur} minor={t.pending} /></Row>}
       <Row label="Excluded" muted><Amount currency={totalCur} minor={t.excluded} /></Row>
       {project.budget ? (
         <div className="mt-2 border-t border-border pt-2">

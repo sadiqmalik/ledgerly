@@ -6,7 +6,7 @@ const notSkipped = alias => `(${alias}.category_id IS NULL OR ${alias}.category_
 const mapProject = r => ({
   id: r.id, name: r.name, kind: r.kind, fundId: r.fund_id, fundName: r.fund_name ?? null,
   startsOn: r.starts_on, endsOn: r.ends_on, budget: r.budget,
-  status: r.status, metaSchema: r.meta_schema ? JSON.parse(r.meta_schema) : null,
+  status: r.status, metaSchema: r.meta_schema ? JSON.parse(r.meta_schema) : null, trackPaid: !!r.track_paid,
   createdAt: r.created_at ?? null, updatedAt: r.updated_at ?? null
 });
 
@@ -94,16 +94,16 @@ const createReportsRepo = (db, ledger) => {
     },
 
     insertProjectStmt: (bookId, p) => run(
-      `INSERT INTO projects (id, book_id, name, kind, fund_id, starts_on, ends_on, budget, meta_schema, status)
-       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO projects (id, book_id, name, kind, fund_id, starts_on, ends_on, budget, meta_schema, status, track_paid)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
       p.id, bookId, p.name, p.kind, p.fundId ?? null, p.startsOn ?? null, p.endsOn ?? null, p.budget ?? null,
-      p.metaSchema == null ? null : JSON.stringify(p.metaSchema), p.status || 'open'),
+      p.metaSchema == null ? null : JSON.stringify(p.metaSchema), p.status || 'open', p.trackPaid ? 1 : 0),
 
     updateProjectStmt: (bookId, id, c) => {
-      const cols = { name: 'name', kind: 'kind', fundId: 'fund_id', startsOn: 'starts_on', endsOn: 'ends_on', budget: 'budget', metaSchema: 'meta_schema', status: 'status' };
+      const cols = { name: 'name', kind: 'kind', fundId: 'fund_id', startsOn: 'starts_on', endsOn: 'ends_on', budget: 'budget', metaSchema: 'meta_schema', status: 'status', trackPaid: 'track_paid' };
       const keys = Object.keys(c).filter(k => cols[k]);
       return run(`UPDATE projects SET ${keys.map(k => `${cols[k]} = ?`).join(', ')} WHERE id = ? AND book_id = ?`,
-        ...keys.map(k => (k === 'metaSchema' ? (c[k] == null ? null : JSON.stringify(c[k])) : c[k])), id, bookId);
+        ...keys.map(k => (k === 'metaSchema' ? (c[k] == null ? null : JSON.stringify(c[k])) : k === 'trackPaid' ? (c[k] ? 1 : 0) : c[k])), id, bookId);
     },
 
     async projectEntryCount(bookId, id) {

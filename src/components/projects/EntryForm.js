@@ -62,8 +62,8 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
     const common = {
       date: f.date, categoryId: f.categoryId || null, comment: f.comment.trim() || null,
       quantity: qp.quantity, unitPrice: qp.unitPrice, amount: qp.amount,
-      direction: f.direction, meta, status: f.status,
-      paidDate: f.status === 'paid' ? (f.paidDate || f.date) : null, exclude: f.exclude,
+      direction: f.direction, meta, exclude: f.exclude,
+      ...(project.trackPaid ? { status: f.status, paidDate: f.status === 'paid' ? (f.paidDate || f.date) : null } : {}),
     };
     // Party: unchanged -> nothing sent; cleared -> null; a listed name -> its id; a new name -> created on save.
     const partyName = party.trim();
@@ -113,8 +113,7 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
       { label: 'Category', value: catName },
       ...metaKeys.map(k => ({ label: labelOf(k), value: (entry.meta || {})[k] })),
       { label: 'Party', value: entry.partyName },
-      { label: 'Status', value: entry.status },
-      { label: 'Paid date', value: entry.status === 'paid' ? entry.paidDate : '' },
+      ...(project.trackPaid ? [{ label: 'Status', value: entry.status }, { label: 'Paid date', value: entry.status === 'paid' ? entry.paidDate : '' }] : []),
       { label: 'Comment', value: entry.comment ? <RichComment text={entry.comment} /> : null, wide: true },
     ];
     return (
@@ -159,10 +158,17 @@ export default function EntryForm({ bookId, project, metaKeys, labelOf, categori
               <input className={inputCls} value={f.meta[k] || ''} onChange={e => setF(s => ({ ...s, meta: { ...s.meta, [k]: e.target.value } }))} />
             </Field>
           ))}
-            <SideSwitch label="Paid" hint="On: paid. Off: still pending." offValue="pending" onValue="paid" value={f.status} onChange={v => set('status', v)} disabled={ro || busy} />
-            {f.status === 'paid' && (
-              <Field label="Paid date"><input type="date" min="1900-01-01" max="9999-12-31" className={inputCls} value={f.paidDate} onChange={e => set('paidDate', e.target.value)} /></Field>
-            )}
+            {project.trackPaid && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md border border-border bg-muted/30 px-3 py-2 sm:col-span-2">
+              <div className="min-w-0">
+                <Toggle compact label="Paid" checked={f.status === 'paid'} onChange={v => set('status', v ? 'paid' : 'pending')} disabled={ro || busy} />
+                <span className="block text-xs text-muted-foreground">{f.status === 'paid' ? 'Marked as paid.' : 'Still pending. Switch on once paid.'}</span>
+              </div>
+              {f.status === 'paid' && (
+                <label className="flex items-center gap-2 text-sm text-muted-foreground">Paid on
+                  <input type="date" min="1900-01-01" max="9999-12-31" className="rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-accent" value={f.paidDate} onChange={e => set('paidDate', e.target.value)} disabled={ro || busy} />
+                </label>
+              )}
+            </div>}
           </div>
           <Field label="Comment"><CommentBox rows={Math.min(8, Math.max(2, f.comment.split('\n').length + 1))} value={f.comment} onChange={e => set('comment', e.target.value)} disabled={ro || busy} /></Field>
           <div className="space-y-3">
