@@ -126,10 +126,10 @@ export default function ProjectDetail({ id }) {
   // Sums debit minus credit; excluded rows only count as Excluded. Only entries of one currency are summed.
   const sumRows = rows => rows.reduce((a, e) => {
     const v = e.direction === 'cr' ? -e.amount : e.amount;
-    if (e.exclude) a.excluded += v;
+    if (e.exclude) { a.excluded += v; if (e.direction === 'cr') a.exIn += e.amount; else a.exOut += e.amount; }
     if (!e.exclude || inclEx) { a.spent += v; if (e.direction === 'cr') a.in += e.amount; else a.out += e.amount; if (e.status === 'paid') a.paid += v; else a.pending += v; }
     a.count += 1; return a;
-  }, { spent: 0, out: 0, in: 0, paid: 0, pending: 0, excluded: 0, count: 0 });
+  }, { spent: 0, out: 0, in: 0, paid: 0, pending: 0, excluded: 0, exOut: 0, exIn: 0, count: 0 });
   const rowCur = e => e.currency || cur;
   const currencies = [...new Set(entries.map(rowCur))];
   // Totals currency: base for server totals; fund currency for client totals (foreign fund or active filters).
@@ -403,12 +403,31 @@ export default function ProjectDetail({ id }) {
             hint="Excluded entries never count in the fund balance, Ledger totals or dashboard." />
         </div>
       )}
-      <Row label="Total out (debit)"><Amount currency={totalCur} minor={t.out} /></Row>
-      <Row label="Total in (credit / refunds)"><Amount currency={totalCur} minor={t.in} /></Row>
-      <Row label="Net spent" strong><Amount currency={totalCur} minor={t.spent} /></Row>
-      {project.trackPaid && <Row label="Paid"><Amount currency={totalCur} minor={t.paid} /></Row>}
-      {project.trackPaid && <Row label="Pending"><Amount currency={totalCur} minor={t.pending} /></Row>}
-      <Row label="Excluded" muted><Amount currency={totalCur} minor={t.excluded} /></Row>
+      {(() => {
+        const hasX = t.exOut > 0 || t.exIn > 0;
+        const cOut = t.out - (inclEx ? t.exOut : 0), cIn = t.in - (inclEx ? t.exIn : 0);
+        const Head = ({ children }) => <div className="mb-1 mt-3 border-t border-border pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">{children}</div>;
+        return (
+          <>
+            <Row label="Total out (debit)"><Amount currency={totalCur} minor={cOut} /></Row>
+            <Row label="Total in (credit / refunds)"><Amount currency={totalCur} minor={cIn} /></Row>
+            <Row label="Net spent" strong><Amount currency={totalCur} minor={cOut - cIn} /></Row>
+            {project.trackPaid && <Row label="Paid"><Amount currency={totalCur} minor={t.paid} /></Row>}
+            {project.trackPaid && <Row label="Pending"><Amount currency={totalCur} minor={t.pending} /></Row>}
+            {hasX && (
+              <>
+                <Head>Excluded entries</Head>
+                {t.exOut > 0 && <Row label="Out (debit)" muted><Amount currency={totalCur} minor={t.exOut} /></Row>}
+                {t.exIn > 0 && <Row label="In (credit)" muted><Amount currency={totalCur} minor={t.exIn} /></Row>}
+                <Head>Counted + excluded</Head>
+                <Row label="Total out"><Amount currency={totalCur} minor={cOut + t.exOut} /></Row>
+                <Row label="Total in"><Amount currency={totalCur} minor={cIn + t.exIn} /></Row>
+                <Row label="Net" strong><Amount currency={totalCur} minor={cOut + t.exOut - cIn - t.exIn} /></Row>
+              </>
+            )}
+          </>
+        );
+      })()}
       {project.budget ? (
         <div className="mt-2 border-t border-border pt-2">
           <Row label="Budget"><Amount currency={cur} minor={project.budget} /></Row>
