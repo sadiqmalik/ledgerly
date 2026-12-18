@@ -325,7 +325,7 @@ export default function AccessCodesPanel({ intent, onIntentDone, onBack, scoped 
                 <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Edit access code</div>
                 <h3 className="mt-0.5 break-words text-xl font-semibold text-foreground" style={{ margin: 0 }}>{editing.name}</h3>
               </div>
-              <button type="button" aria-label="Close" onClick={closeEditing} className="btn shrink-0 px-2 py-1">&times;</button>
+              <IconButton icon="close" label="Close" placement="below" onClick={closeEditing} />
             </div>
             {ownerSelect(editing.accountId, v => setEditing(e => {
               // Changing the admin keeps the ledgers (and own pages) the new admin has; when none overlap it starts with all of theirs.

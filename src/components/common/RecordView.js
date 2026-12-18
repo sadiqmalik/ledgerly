@@ -1,5 +1,6 @@
 import React from 'react';
 import Modal from './Modal';
+import IconButton from './IconButton';
 
 const empty = v => v === null || v === undefined || v === '' || v === false || (Array.isArray(v) && v.length === 0);
 
@@ -33,14 +34,14 @@ export default function RecordView({ title, titleSuffix = null, headline, headli
   return (
     <Modal title={title} onClose={onClose} bare>
       <div className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3">
+        <div className="sticky top-0 z-20 flex items-start justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3 shadow-sm">
           <div className="min-w-0">
             <h3 className="break-words text-xl font-semibold text-foreground" style={{ margin: 0 }}>{title}{titleSuffix ? <> {titleSuffix}</> : null}</h3>
             <TagPills tags={tagList} />
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             {headerActions}
-            <button type="button" aria-label="Close" onClick={onClose} className="btn ml-1 shrink-0 px-2 py-1">&times;</button>
+            <IconButton icon="close" label="Close" placement="below" onClick={onClose} />
           </div>
         </div>
         {!empty(headline) && (

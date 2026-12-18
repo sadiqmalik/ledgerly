@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import IconButton from './IconButton';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const FIELDS = 'input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])';
@@ -75,7 +76,7 @@ export default function Modal({ title, onClose, side = false, wide = false, smal
         {!bare && (
           <div className="sticky top-0 z-20 mb-4 flex items-start justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3">
             <h2 className="min-w-0 break-words text-xl font-semibold leading-snug text-foreground" style={{ margin: 0 }}>{title}</h2>
-            <button type="button" aria-label="Close" onClick={onClose} className="btn shrink-0 px-2 py-1">&times;</button>
+            <IconButton icon="close" label="Close" placement="below" onClick={onClose} />
           </div>
         )}
         {children}

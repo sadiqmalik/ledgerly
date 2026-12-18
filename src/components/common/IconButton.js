@@ -1,8 +1,8 @@
 import React from 'react';
 
 // Small icon-only buttons for card and row actions (edit, delete, duplicate, reset...). Always give `label`: it is the
-// hover text and the accessible name. tone="danger" turns red on hover. Keep text buttons for the main action of a
-// page, card or dialog (Save, Cancel, Add ...).
+// hover text and the accessible name. tone="danger" turns red on hover. Edit dialogs put Save, Lock, Duplicate, Disable and
+// Delete here too (see EditHeader); keep text buttons for the primary action of a page (Add ...).
 const PATHS = {
   edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></>,
   delete: <><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M6 6l1 14h10l1-14" /><path d="M10 11v6M14 11v6" /></>,
@@ -12,6 +12,9 @@ const PATHS = {
   check: <><circle cx="12" cy="12" r="9" /><path d="m8 12.5 3 3 5-6" /></>,
   key: <><circle cx="8" cy="15" r="4" /><path d="m11 12 9-9" /><path d="m16 7 3 3" /></>,
   undo: <><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></>,
+  close: <><path d="M6 6l12 12M18 6 6 18" /></>,
+  save: <><path d="M5 3h11l3 3v15H5z" /><path d="M8 3v6h8V3" /><rect x="8" y="14" width="8" height="7" /></>,
+  lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
   unlock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></>,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
   layers: <><path d="m12 3 9 5-9 5-9-5 9-5z" /><path d="m3 13 9 5 9-5" /><path d="m3 17.5 9 5 9-5" /></>,
@@ -27,6 +30,9 @@ const base = 'inline-flex items-center justify-center rounded-md border-0 bg-tra
 // What each action does, in one line, for the hover card (a `hint` prop replaces it).
 const HINTS = {
   edit: 'Open it to change its details.',
+  save: 'Save your changes.',
+  close: 'Close this window.',
+  lock: 'Lock it so it cannot be changed.',
   delete: 'Delete it. You are asked to confirm first.',
   copy: 'Make a copy. Nothing is saved until you save it.',
   reset: 'Create a new code. The old one stops working at once.',
@@ -38,14 +44,14 @@ const HINTS = {
   eye: 'Show the code again. Written to the activity history.',
 };
 
-export default function IconButton({ icon, label, hint, onClick, tone = 'default', disabled = false, className = '', placement = 'above' }) {
+export default function IconButton({ icon, label, hint, onClick, type = 'button', tone = 'default', disabled = false, className = '', placement = 'above' }) {
   // Hovering the icon, or reaching it with the keyboard, opens a small card (it closes when the mouse leaves, even
   // after a click, so two cards never overlap) with the action name and a line of detail (like the ledger's
   // shared badge); the label is also the accessible name.
   const detail = hint === undefined ? HINTS[icon] : hint;
   return (
     <span className="group relative inline-flex">
-      <button type="button" onClick={onClick} disabled={disabled} aria-label={detail ? `${label}. ${detail}` : label}
+      <button type={type} onClick={onClick} disabled={disabled} aria-label={detail ? `${label}. ${detail}` : label}
         className={`peer ${base} ${tone === 'danger' ? 'hover:text-negative' : 'hover:text-foreground'} ${className}`}>
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[icon]}</svg>
       </button>

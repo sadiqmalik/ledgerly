@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import IconButton from '../common/IconButton';
 import { api } from '../../services/dataAPI';
 import { useLedger } from '../../hooks/LedgerContext';
 import { useAuth } from '../../auth/AuthContext';
@@ -80,7 +81,7 @@ function NewMemoFund({ book, onClose, onSaved }) {
     <Modal title="New memo fund" onClose={onClose} bare>
       <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3">
         <h3 className="min-w-0 break-words text-xl font-semibold text-foreground" style={{ margin: 0 }}>New memo fund</h3>
-        <button type="button" aria-label="Close" onClick={onClose} className="btn shrink-0 px-2 py-1">&times;</button>
+        <IconButton icon="close" label="Close" placement="below" onClick={onClose} />
       </div>
       <form onSubmit={save}>
         {error && <div className="alert alert-error" role="alert">{error}</div>}

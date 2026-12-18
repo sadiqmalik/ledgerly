@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import EditHeader from '../common/EditHeader';
+import IconButton from '../common/IconButton';
 import { CommentBox, RichComment } from '../common/RichText';
 import { api } from '../../services/dataAPI';
 import { useAuth } from '../../auth/AuthContext';
@@ -6,7 +8,6 @@ import { useBooks } from '../../hooks/BooksContext';
 import Modal from '../common/Modal';
 import Select from '../common/Select';
 import MultiSelect from '../common/MultiSelect';
-import ConfirmDialog from '../common/ConfirmDialog';
 import { errorMessage } from '../common/format';
 import { inputCls, btnPrimary, btnSecondary, btnDanger, Field } from '../settings/ui';
 import { useAppZone, inheritedFrom, ZoneSelect } from './shared';
@@ -14,7 +15,7 @@ import { useAppZone, inheritedFrom, ZoneSelect } from './shared';
 // Create (notebook null) or edit a notebook. It can be linked to one ledger, which then decides who can use it (the
 // ledger's members with the Notebook page; Viewer reads, Editor and Admin change), or to none, which keeps it private to
 // you (super administrators only).
-export default function NotebookForm({ notebook, onClose, onSaved, onDeleted }) {
+export default function NotebookForm({ notebook, onClose, onSaved }) {
   const { account } = useAuth();
   const { books, book: openBook } = useBooks();
   const isSuper = Boolean(account?.isSuperAdmin);
@@ -23,7 +24,6 @@ export default function NotebookForm({ notebook, onClose, onSaved, onDeleted }) 
   const [f, setF] = useState({ name: notebook?.name || '', description: notebook?.description || '', timeZone: notebook?.timeZone || '', extra: (notebook?.ledgerIds || []).slice(1), bookId: notebook ? (notebook.bookId || '') : (choices.find(b => b.id === openBook?.id)?.id || (isSuper ? '' : (choices[0]?.id || ''))) });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [confirm, setConfirm] = useState(false);
   const canLink = !notebook || notebook.canRelink;
   // Only the owner or an Admin of the main ledger changes who a notebook is shared with (the server checks too).
   // A ledger the notebook is only shared into is view only: the server sends canEdit/canShare false there.
@@ -44,14 +44,13 @@ export default function NotebookForm({ notebook, onClose, onSaved, onDeleted }) 
       onSaved(r.data);
     } catch (err) { setError(errorMessage(err)); setBusy(false); }
   };
-  const remove = async () => {
-    setBusy(true);
-    try { await api.delete(`/diary/notebooks/${notebook.id}`); onDeleted(); } catch (err) { setError(errorMessage(err)); setConfirm(false); setBusy(false); }
-  };
 
   return (
-    <Modal title={notebook ? 'Edit notebook' : 'New notebook'} onClose={onClose}>
+    <Modal title={notebook ? 'Edit notebook' : 'New notebook'} onClose={onClose} bare>
       <form onSubmit={submit} className="space-y-3">
+        <EditHeader title={notebook ? 'Edit notebook' : 'New notebook'} onClose={onClose} actions={(
+          <IconButton icon="save" label="Save" type="submit" placement="below" disabled={busy} />
+        )} />
         {error && <p role="alert" className="text-sm text-negative">{error}</p>}
         <Field label="Name"><input className={inputCls} value={f.name} onChange={e => setF(s => ({ ...s, name: e.target.value }))} required maxLength={80} autoFocus placeholder="For example Family or Car" /></Field>
         <Field label="Description (optional)"><CommentBox rows={3} value={f.description} onChange={e => setF(s => ({ ...s, description: e.target.value }))} maxLength={2000} /></Field>
@@ -74,16 +73,7 @@ export default function NotebookForm({ notebook, onClose, onSaved, onDeleted }) 
           {!canLink && ' Only a super administrator or an Admin of its ledger (who is also Admin of the new one) can move it.'}
         </p>
         {notebook && canLink && f.bookId !== (notebook.bookId || '') && <p className="text-xs text-muted-foreground">Moving a notebook takes it out of the old ledger (its entries' project links are cleared).</p>}
-        <div className="flex flex-wrap gap-2">
-          <button type="submit" className={btnPrimary} disabled={busy}>{busy ? 'Saving...' : 'Save'}</button>
-          <button type="button" className={btnSecondary} onClick={onClose} disabled={busy}>Cancel</button>
-          {notebook?.canDelete && <button type="button" className={`${btnDanger} sm:ml-auto`} onClick={() => setConfirm(true)} disabled={busy}>Delete notebook</button>}
-        </div>
       </form>
-      {confirm && (
-        <ConfirmDialog title="Delete notebook?" message={`Delete "${notebook.name}" with all its categories and entries? This cannot be undone.`}
-          confirmLabel="Delete" tone="danger" busy={busy} onConfirm={remove} onCancel={() => setConfirm(false)} />
-      )}
     </Modal>
   );
 }

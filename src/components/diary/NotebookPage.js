@@ -246,8 +246,7 @@ export default function NotebookPage({ nbId, catId, notebook, reloadNotebooks })
       {modals}
       {editingNotebook && (
         <NotebookForm notebook={notebook} onClose={() => setEditingNotebook(false)}
-          onSaved={() => { setEditingNotebook(false); reloadNotebooks(); }}
-          onDeleted={() => { reloadNotebooks(); window.location.hash = '#/diary'; }} />
+          onSaved={() => { setEditingNotebook(false); reloadNotebooks(); }} />
       )}
     </section>
   );

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import EditHeader from '../common/EditHeader';
 import { api } from '../../services/dataAPI';
 import Modal from '../common/Modal';
 import ComboInput from '../common/ComboInput';
@@ -76,14 +77,20 @@ export default function NoteForm({ base, note, copyOf, preset, projects, categor
     const project = projects.find(p => p.id === note.projectId)?.name;
     return (
       <RecordView title={`${note.important ? '\u2605 ' : ''}${note.title}`} titleSuffix={<EntryMarks note={note} />} onClose={onClose}
-        headerActions={canEdit && !note.effectiveLocked && (
+        headerActions={canEdit && (
           <>
-            <IconButton icon="edit" label="Edit" placement="below" onClick={() => setEditMode(true)} />
-            {onDuplicate && <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(note)} />}
-            {onDelete && <IconButton icon="delete" label="Delete" tone="danger" placement="below" onClick={() => onDelete(note)} />}
+            {onLock && <IconButton icon={note.locked ? 'lock' : 'unlock'} className={note.locked ? '!text-accent' : ''} label={note.locked ? 'Unlock' : 'Lock'}
+              hint={note.locked ? 'Make it editable again.' : 'While locked it cannot be edited, duplicated, disabled or deleted.'} placement="below" onClick={() => onLock(note)} />}
+            {!note.effectiveLocked && (
+              <>
+                <IconButton icon="edit" label="Edit" placement="below" onClick={() => setEditMode(true)} />
+                {onDuplicate && <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(note)} />}
+                {onToggleActive && <IconButton icon={note.active ? 'ban' : 'check'} label={note.active ? 'Disable' : 'Enable'} hint={note.active ? 'Hide it from the lists. Nothing is deleted.' : 'Show it in the lists again.'} placement="below" onClick={() => onToggleActive(note)} />}
+                {onDelete && <IconButton icon="delete" label="Delete" tone="danger" placement="below" onClick={() => onDelete(note)} />}
+              </>
+            )}
           </>
         )}
-        actions={canEdit && onLock && note.locked ? <button type="button" className={btnSecondary} onClick={() => onLock(note)}>Unlock</button> : null}
         tags={[          note.effectiveLocked && (note.locked ? 'Locked' : notebookLocked ? 'Locked \u00b7 notebook' : 'Locked \u00b7 category'), note.categoryName]}
         rows={[
           { label: 'Start', value: niceStart(note) },
@@ -108,13 +115,7 @@ export default function NoteForm({ base, note, copyOf, preset, projects, categor
   return (
     <Modal title={heading} onClose={onClose} bare>
       <form onSubmit={submit} className="space-y-3">
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3">
-          <div className="min-w-0">
-            <h3 className="break-words text-xl font-semibold text-foreground" style={{ margin: 0 }}>{heading} <EntryMarks note={{ kind: f.kind, repeatYearly: isDate && f.repeatYearly }} /></h3>
-            <TagPills tags={[f.locked && 'Locked', f.category.trim()]} />
-          </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="btn shrink-0 px-2 py-1">&times;</button>
-        </div>
+        <EditHeader title={heading} titleSuffix={<EntryMarks note={{ kind: f.kind, repeatYearly: isDate && f.repeatYearly }} />} tags={[f.locked && 'Locked', f.category.trim()]} onClose={onClose} actions={<IconButton icon="save" label="Save" type="submit" placement="below" disabled={busy} />} />
         {error && <p role="alert" className="text-sm text-negative">{error}</p>}
         <div className="grid grid-cols-2 gap-2">
           <Toggle label="Important date" hint="A day to remember, with a countdown." checked={isDate} onChange={() => setF(s => ({ ...s, kind: s.kind === 'date' ? 'note' : 'date' }))} disabled={busy} />
@@ -154,19 +155,6 @@ export default function NoteForm({ base, note, copyOf, preset, projects, categor
             {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
         </Field>
-        <Toggle compact label="Lock this entry" checked={f.locked} onChange={() => setF(s => ({ ...s, locked: !s.locked }))} disabled={busy} />
-        {note && f.locked && <p className="text-xs text-muted-foreground">While locked it cannot be edited, duplicated, disabled or deleted. Save to lock it.</p>}
-        <div className="flex gap-2">
-          <button type="submit" className={btnPrimary} disabled={busy}>{busy ? 'Saving...' : 'Save'}</button>
-          <button type="button" className={btnSecondary} onClick={onClose} disabled={busy}>Cancel</button>
-          {note && onDuplicate && (
-            <span className="ml-auto flex flex-wrap gap-2">
-              <button type="button" className={btnSecondary} onClick={() => onDuplicate(note)} disabled={busy || note.locked}>Duplicate</button>
-              <button type="button" className={btnSecondary} onClick={() => onToggleActive(note)} disabled={busy || note.locked}>{note.active ? 'Disable' : 'Enable'}</button>
-              <button type="button" className={btnDanger} onClick={() => onDelete(note)} disabled={busy || note.locked}>Delete</button>
-            </span>
-          )}
-        </div>
       </form>
     </Modal>
   );

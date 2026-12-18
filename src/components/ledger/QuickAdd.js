@@ -1,4 +1,5 @@
 import { CommentBox } from '../common/RichText';
+import IconButton from '../common/IconButton';
 import React, { useEffect, useRef, useState } from 'react';
 import Modal from '../common/Modal';
 import PartyInput from '../common/PartyInput';
@@ -191,7 +192,7 @@ export default function QuickAdd({ preset: initialPreset, copyOf = null, onClose
     <Modal title={copyOf ? 'Duplicate entry' : 'Add entry'} onClose={onClose} bare>
       <div className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-border bg-muted px-4 py-3">
         <h3 className="min-w-0 break-words text-xl font-semibold text-foreground" style={{ margin: 0 }}>{copyOf ? 'Duplicate entry' : 'Add entry'}</h3>
-        <button type="button" aria-label="Close" onClick={onClose} className="btn shrink-0 px-2 py-1">&times;</button>
+        <IconButton icon="close" label="Close" placement="below" onClick={onClose} />
       </div>
       <form onSubmit={e => { e.preventDefault(); submit(false); }}>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
