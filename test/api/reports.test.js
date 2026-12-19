@@ -157,6 +157,13 @@ describe('projects, reports and years API', () => {
     assert.equal(res.rows.find(r => r.name === 'Transfer'), undefined);
     assert.deepEqual(res.totals, { 2024: 1000, 2025: 2340 });
     assert.equal(res.grandTotal, 3340);
+    assert.deepEqual(res.leftOut, { dr: 50, cr: 0 });
+    const withEx = (await viewer.get(`${U}/reports/pivot?rows=category&excluded=1`)).body;
+    assert.equal(withEx.grandTotal, 3390);
+    const exOnly = (await viewer.get(`${U}/reports/pivot?rows=category&excluded=only`)).body;
+    assert.equal(exOnly.grandTotal, 50);
+    // Every row type follows the same rule, so the totals agree.
+    assert.equal((await viewer.get(`${U}/reports/pivot?rows=project&excluded=1`)).body.grandTotal, 3390);
 
     const noMemo = (await viewer.get(`${U}/reports/pivot?rows=category&memo=0`)).body;
     assert.equal(noMemo.grandTotal, 3300);

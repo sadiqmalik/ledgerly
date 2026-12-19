@@ -22,6 +22,8 @@ import MultiSelect, { NONE } from '../common/MultiSelect';
 import Summary, { Row } from './Summary';
 import ProjectForm from './ProjectForm';
 import EntryForm from './EntryForm';
+import PrintButton, { money } from '../common/PrintButton';
+import { ENTRY_COLUMNS, entryRows } from '../common/printRows';
 import { kindBadge, closedBadge, excludedBadge, dateRange, BudgetBar, labelOf } from './shared';
 import Select from '../common/Select';
 import IconButton from '../common/IconButton';
@@ -214,13 +216,29 @@ export default function ProjectDetail({ id }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {canEdit && !closed && <button type="button" className={btnPrimary} onClick={() => setEntryDlg({ entry: null })}>Add entry</button>}
-          <a href={`#/ledger?project=${encodeURIComponent(project.id)}&year=all`} className={btnSecondary}>View in Ledger</a>
+          {canEdit && !closed && <IconButton size="lg" icon="plus" label="Add entry" className="!bg-accent !text-accent-foreground hover:!opacity-90" onClick={() => setEntryDlg({ entry: null })} />}
+          <PrintButton build={() => {
+            const C = totalCur;
+            const cOut = t.out - (inclEx ? t.exOut : 0), cIn = t.in - (inclEx ? t.exIn : 0);
+            return {
+              title: project.name,
+              subtitle: [project.kind, project.status, project.excludeFromLedger && 'excluded from ledger', dateRange(project), project.fundName].filter(Boolean).join('  \u00b7  '),
+              meta: [`Ledger: ${book.name}`, `${filtered.length} of ${entries.length} entries`],
+              tiles: [
+                { label: 'Counted', lines: [{ label: 'Out', value: money(cOut, C) }, { label: 'In', value: money(cIn, C) }, { label: 'Net spent', value: money(cOut - cIn, C), strong: true }] },
+                (t.exOut > 0 || t.exIn > 0) && { label: 'Excluded entries', lines: [{ label: 'Out', value: money(t.exOut, C) }, { label: 'In', value: money(t.exIn, C) }] },
+                project.trackPaid && { label: 'Payments', lines: [{ label: 'Paid out', value: money(t.paid, C) }, { label: 'Pending out', value: money(t.pending, C) }, t.received > 0 && { label: 'Received', value: money(t.received, C) }, t.pendingIn > 0 && { label: 'Pending in', value: money(t.pendingIn, C) }].filter(Boolean) },
+                project.budget ? { label: 'Budget', lines: [{ label: 'Budget', value: money(project.budget, cur) }] } : null
+              ].filter(Boolean),
+              sections: [{ title: 'Entries', columns: ENTRY_COLUMNS, rows: entryRows(filtered, book.baseCurrency), footer: { what: 'Total', dr: money(lt.out, C), cr: money(lt.in, C) } }]
+            };
+          }} />
+          <IconButton size="lg" icon="book" label="View in Ledger" onClick={() => { window.location.hash = `#/ledger?project=${encodeURIComponent(project.id)}&year=all`; }} />
         {canEdit && (<>
-            <IconButton icon="edit" label="Edit" onClick={() => setEditing(true)} />
-            <IconButton icon="copy" label="Duplicate" onClick={() => setDuplicating(true)} />
+            <IconButton size="lg" icon="edit" label="Edit" onClick={() => setEditing(true)} />
+            <IconButton size="lg" icon="copy" label="Duplicate" onClick={() => setDuplicating(true)} />
             <Toggle compact label="Open" ariaLabel="Project open" checked={!closed} onChange={toggleClosed} />
-            {t0srv.count === 0 && <IconButton icon="delete" label="Delete" tone="danger" onClick={del} />}
+            {t0srv.count === 0 && <IconButton size="lg" icon="delete" label="Delete" tone="danger" onClick={del} />}
         </>)}
         </div>
       </div>

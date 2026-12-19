@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { useLedger } from '../../hooks/LedgerContext';
 import Amount from '../common/Amount';
 import ColumnChart from './charts/ColumnChart';
-import { Card, TableWrap, td, tdL, pivotChart, useSort, ctl } from './shared';
+import { Card, Tiles, TableWrap, td, tdL, pivotChart, useSort, ctl } from './shared';
 
 // Pivot table + stacked chart for a {columns, rows, totals, grandTotal} response.
-export default function PivotView({ pivot, title }) {
+export default function PivotView({ pivot, title, excluded = '0', direction = 'dr' }) {
   const { book } = useLedger();
   const cur = book.baseCurrency;
   const [q, setQ] = useState('');
@@ -17,9 +17,20 @@ export default function PivotView({ pivot, title }) {
   const { sorted, SortTh } = useSort(rows, getters, { key: 'total', dir: 'desc' });
   const shown = q.trim() ? sorted.filter(r => (r.name || '').toLowerCase().includes(q.trim().toLowerCase())) : sorted;
   const { series, data } = pivotChart(rows, pivot.columns);
-  if (!rows.length) return <div className="p-4 text-sm text-muted-foreground">No data for this selection.</div>;
+  const lo = pivot.leftOut || { dr: 0, cr: 0 };
+  const dirLabel = direction === 'dr' ? 'Spent' : direction === 'cr' ? 'Received' : 'Net';
+  const hasLo = excluded === '0' && (lo.dr > 0 || lo.cr > 0);
+  const tiles = (
+    <Tiles items={[
+      { label: excluded === 'only' ? `${dirLabel}, excluded` : excluded === '1' ? `${dirLabel}, all` : `${dirLabel}, counted`, value: <Amount minor={pivot.grandTotal} currency={cur} /> },
+      { label: 'Rows', value: rows.length },
+      hasLo && { label: 'Left out', tone: 'muted', hint: 'Excluded entries and entries of excluded projects, same period', lines: [{ label: 'Spent', value: <Amount minor={lo.dr} currency={cur} /> }, { label: 'Received', value: <Amount minor={lo.cr} currency={cur} /> }] }
+    ]} />
+  );
+  if (!rows.length) return <div className="space-y-3">{tiles}<div className="p-4 text-sm text-muted-foreground">No data for this selection.</div></div>;
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {tiles}
       <Card title={`${title} (${cur})`}>
         <ColumnChart data={data} series={series} stacked currency={cur} ariaLabel={`${title}, ${cur}`} />
       </Card>

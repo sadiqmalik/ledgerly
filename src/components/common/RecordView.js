@@ -1,6 +1,6 @@
 import React from 'react';
 import Modal from './Modal';
-import IconButton from './IconButton';
+import IconButton, { IconSizeContext } from './IconButton';
 
 const empty = v => v === null || v === undefined || v === '' || v === false || (Array.isArray(v) && v.length === 0);
 
@@ -40,8 +40,8 @@ export default function RecordView({ title, titleSuffix = null, headline, headli
             <TagPills tags={tagList} />
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
-            {headerActions}
-            <IconButton icon="close" label="Close" placement="below" onClick={onClose} />
+            <IconSizeContext.Provider value="lg">{headerActions}</IconSizeContext.Provider>
+            <IconButton size="lg" icon="close" label="Close" placement="below" onClick={onClose} />
           </div>
         </div>
         {!empty(headline) && (

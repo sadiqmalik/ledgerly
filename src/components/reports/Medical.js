@@ -3,7 +3,7 @@ import { useLedger } from '../../hooks/LedgerContext';
 import Amount from '../common/Amount';
 import PivotView from './PivotView';
 import { YearRange } from './Pivot';
-import { useGet, Status, Card, TableWrap, th, td, tdL, thL } from './shared';
+import { useGet, Status, Card, Filters, TableWrap, th, td, tdL, thL } from './shared';
 
 const THIS_YEAR = new Date().getFullYear();
 
@@ -25,7 +25,7 @@ export default function Medical() {
   }, [projects, pivot]);
   return (
     <div className="space-y-5">
-      <div className="flex gap-3 rounded-xl border border-border bg-card p-3"><YearRange from={from} to={to} setFrom={setFrom} setTo={setTo} /></div>
+      <Filters><YearRange from={from} to={to} setFrom={setFrom} setTo={setTo} /></Filters>
       <Status state={state}>
         {data => (
           <div className="space-y-5">

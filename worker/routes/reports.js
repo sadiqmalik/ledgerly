@@ -23,7 +23,8 @@ const pivotQuery = z.object({
   rows: z.enum(['category', 'party', 'project', 'fund']).default('category'),
   direction: z.enum(['dr', 'cr', 'net']).default('dr'),
   from: year4.optional(), to: year4.optional(),
-  memo: z.enum(['0', '1', 'only']).default('1')
+  memo: z.enum(['0', '1', 'only']).default('1'),
+  excluded: z.enum(['0', '1', 'only']).default('0')
 });
 const allFlag = z.object({ all: z.string().optional() });
 
@@ -110,7 +111,7 @@ const registerReportRoutes = (app, { repo }) => {
   app.get(`${base}/reports/yearly`, async c => {
     const b = c.req.param('b');
     const currency = await L.baseCurrency(b);
-    const [{ funds, rows }, first] = await Promise.all([R.yearlyMovements(b, currency), R.firstEntryYear(b)]);
+    const [{ funds, rows, excludedRows }, first] = await Promise.all([R.yearlyMovements(b, currency), R.firstEntryYear(b)]);
     const thisYear = new Date().getUTCFullYear();
     if (first === null) return c.json({ years: [] });
     const move = new Map(rows.map(r => [`${r.fund_id}|${r.y}`, r]));
@@ -129,7 +130,8 @@ const registerReportRoutes = (app, { repo }) => {
         if (f.kind !== 'memo') { total.opening += opening; total.cr += m.cr; total.dr += m.dr; total.closing += closing; }
         return { fundId: f.id, name: f.name, kind: f.kind, opening, cr: m.cr, dr: m.dr, closing };
       });
-      years.push({ year: y, funds: fl, total });
+      const ex = excludedRows.find(r => r.y === y) || { cr: 0, dr: 0 };
+      years.push({ year: y, funds: fl, total, excluded: { cr: ex.cr, dr: ex.dr } });
     }
     return c.json({ years });
   });
@@ -153,7 +155,7 @@ const registerReportRoutes = (app, { repo }) => {
       grandTotal += r.amount;
     }
     const rows = [...byId.values()].sort((x, y) => Math.abs(y.total) - Math.abs(x.total) || x.name.localeCompare(y.name));
-    return c.json({ columns, rows, totals, grandTotal });
+    return c.json({ columns, rows, totals, grandTotal, leftOut: data.leftOut || { dr: 0, cr: 0 } });
   });
 
   app.get(`${base}/reports/profit`, async c => {

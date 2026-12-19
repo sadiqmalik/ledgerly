@@ -4,7 +4,8 @@ import useLoanRegisters from './useLoanRegisters';
 import RegisterCard from './RegisterCard';
 import RegisterDialog from './RegisterDialog';
 import RegisterPage from './RegisterPage';
-import { btnPrimary, Toggle } from '../settings/ui';
+import { Toggle } from '../settings/ui';
+import IconButton from '../common/IconButton';
 import { useAuth } from '../../auth/AuthContext';
 import { useBooks } from '../../hooks/BooksContext';
 
@@ -26,7 +27,7 @@ function RegisterList() {
         <p className="text-sm text-muted-foreground">Money lent and paid back, one loan at a time.</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {settledCount > 0 && <Toggle compact label={`Show settled (${settledCount})`} checked={showSettled} onChange={setShowSettled} />}
-          {canCreate && <button type="button" className={btnPrimary} onClick={() => setCreating(true)}>New loan</button>}
+          {canCreate && <IconButton size="lg" icon="plus" label="New loan" className="!bg-accent !text-accent-foreground hover:!opacity-90" onClick={() => setCreating(true)} />}
         </div>
       </div>
       {error && <p role="alert" className="text-sm text-negative">{error}</p>}

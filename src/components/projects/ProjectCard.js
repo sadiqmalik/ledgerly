@@ -37,6 +37,11 @@ export default function ProjectCard({ project: p, fund, base, currency, foreign,
         <div className="flex justify-between gap-2 text-xs text-muted-foreground">
           <dt>Paid <Amount currency={base} minor={t.paid} /></dt><dd>Pending <Amount currency={base} minor={t.pending} /></dd>
         </div>
+        {(t.received > 0 || t.pendingIn > 0) && (
+          <div className="flex justify-between gap-2 text-xs text-muted-foreground">
+            <dt>Received <Amount currency={base} minor={t.received || 0} /></dt><dd>Pending in <Amount currency={base} minor={t.pendingIn || 0} /></dd>
+          </div>
+        )}
       </dl>
       {foreign && <p className="mt-2 text-xs text-muted-foreground">Totals shown in {base}; this project&apos;s entries are in {currency}</p>}
       {p.budget ? (

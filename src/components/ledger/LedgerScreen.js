@@ -11,11 +11,13 @@ import EntryPanel from './EntryPanel';
 import LedgerFilters from './LedgerFilters';
 import TotalsBar from './TotalsBar';
 import { parseFilters, serializeFilters, toParams, openingCaption, countActive } from './filterState';
-import { btnSmPrimary } from '../settings/ui';
 import { ProfitDialog } from '../../optionalModules';
 import { useAuth } from '../../auth/AuthContext';
 import useCalculatorEnabled from '../../hooks/useCalculator';
 import CalculatorDialog from './CalculatorDialog';
+import IconButton from '../common/IconButton';
+import PrintButton, { money } from '../common/PrintButton';
+import { ENTRY_COLUMNS, entryRows } from '../common/printRows';
 
 const PAGE_SIZE = 100;
 
@@ -112,25 +114,33 @@ export default function LedgerScreen() {
   return (
     <section aria-label="Ledger" className="pb-20 xl:pb-0">
       <div className="flex flex-wrap items-center justify-end gap-2 mb-3">
-        <div className="flex flex-wrap gap-2">
-        {calcOn && (
-          <button type="button" className={`${btnSmPrimary} inline-flex items-center gap-1.5`} onClick={() => setCalcOpen(true)} title="Open the calculator">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" /></svg>
-            Calculator
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+        <PrintButton label="Open entries as PDF" build={async () => {
+          // Every entry of the current filters (all pages), counted entries first in the totals.
+          const p = JSON.parse(paramKey);
+          let all = []; let pg = 1; let count = 0;
+          do { const d = await dataAPI.getEntries(book.id, { ...p, page: pg, pageSize: 500 }); all = all.concat(d.rows || []); count = d.count || 0; pg += 1; } while (all.length < count && pg < 40);
+          const base = book.baseCurrency;
+          const inBase = all.filter(e => (e.currency || base) === base && !e.exclude && !e.projectExcluded);
+          const dr = inBase.filter(e => e.direction === 'dr').reduce((a, e) => a + e.amount, 0);
+          const cr = inBase.filter(e => e.direction === 'cr').reduce((a, e) => a + e.amount, 0);
+          const ex = all.filter(e => e.exclude || e.projectExcluded);
+          return {
+            title: `${book.name} ledger`,
+            subtitle: periodCaption(filters) || 'All entries',
+            meta: [`${all.length} entries`, `Base currency ${base}`],
+            tiles: [
+              { label: 'Counted', lines: [{ label: 'Debit', value: money(dr, base) }, { label: 'Credit', value: money(cr, base) }, { label: 'Net', value: money(cr - dr, base), strong: true }] },
+              ex.length > 0 && { label: 'Excluded', lines: [{ label: 'Entries', value: String(ex.length) }] }
+            ].filter(Boolean),
+            sections: [{ title: 'Entries', columns: ENTRY_COLUMNS, rows: entryRows(all, base), footer: { what: 'Total counted', dr: money(dr, base), cr: money(cr, base) } }]
+          };
+        }} />
+        {calcOn && <IconButton size="lg" icon="calc" label="Calculator" onClick={() => setCalcOpen(true)} />}
         {canQuickAdd && (
           <>
-            <button type="button" className={`${btnSmPrimary} inline-flex items-center gap-1.5`} onClick={() => openQuickAdd()} title="Add entry (n)">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-              Add entry
-            </button>
-            {ProfitDialog && profitOn && (
-              <button type="button" className={`${btnSmPrimary} inline-flex items-center gap-1.5`} onClick={openProfit} title="Work out this month's profit and add it as an entry">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" /></svg>
-                Profit entry
-              </button>
-            )}
+            {ProfitDialog && profitOn && <IconButton size="lg" icon="wallet" label="Profit entry" hint="Work out this month's profit and add it as an entry." onClick={openProfit} />}
+            <IconButton size="lg" icon="plus" label="Add entry (n)" className="!bg-accent !text-accent-foreground hover:!opacity-90" onClick={() => openQuickAdd()} />
           </>
         )}
         </div>

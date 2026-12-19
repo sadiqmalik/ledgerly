@@ -302,13 +302,13 @@ export default function EntryPanel({ entry, onClose, onChanged, onLinksChanged, 
           { label: 'Comment', value: entry.comment ? <RichComment text={entry.comment} /> : null, wide: true },
         ]}
         headerActions={!canEdit && mayEdit && projectClosed && !entryClosed && !linked && onDuplicate ? (
-          <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(entry)} />
+          <IconButton size="lg" icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(entry)} />
         ) : canEdit && (
           <>
-            <IconButton icon="edit" label="Edit" placement="below" onClick={() => setEditing(true)} />
-            {!linked && <IconButton icon="refund" label="Refund / Balance" placement="below" onClick={() => setRefunding(true)} disabled={busy} />}
-            {!linked && onDuplicate && <IconButton icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(entry)} disabled={busy} />}
-            <IconButton icon="delete" label="Delete" tone="danger" placement="below" onClick={() => setConfirmingDelete(true)} disabled={busy} />
+            <IconButton size="lg" icon="edit" label="Edit" placement="below" onClick={() => setEditing(true)} />
+            {!linked && <IconButton size="lg" icon="refund" label="Refund / Balance" placement="below" onClick={() => setRefunding(true)} disabled={busy} />}
+            {!linked && onDuplicate && <IconButton size="lg" icon="copy" label="Duplicate" placement="below" onClick={() => onDuplicate(entry)} disabled={busy} />}
+            <IconButton size="lg" icon="delete" label="Delete" tone="danger" placement="below" onClick={() => setConfirmingDelete(true)} disabled={busy} />
           </>
         )}
         onClose={onClose}

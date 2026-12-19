@@ -1,5 +1,5 @@
 // Projects, reports and year-close queries (D1). All aggregation is done in SQL; all queries are scoped by book_id.
-const { counted } = require('./counted');
+const { counted, notCounted } = require('./counted');
 const SKIP_CATS = "('transfer','conversion','opening')";
 const notSkipped = alias => `(${alias}.category_id IS NULL OR ${alias}.category_id NOT IN
   (SELECT id FROM categories WHERE book_id = ${alias}.book_id AND LOWER(name) IN ${SKIP_CATS}))`;
@@ -127,25 +127,43 @@ const createReportsRepo = (db, ledger) => {
          FROM entries e JOIN funds f ON f.id = e.fund_id
          WHERE e.book_id = ? AND e.deleted_at IS NULL AND ${counted('e.')} AND f.currency = ?
          GROUP BY e.fund_id, y`, bookId, currency);
-      return { funds, rows };
+      // Left out of the balances above: excluded entries and entries of excluded projects, per year (base-currency funds).
+      const excludedRows = await all(
+        `SELECT CAST(substr(e.date, 1, 4) AS INTEGER) AS y,
+           COALESCE(SUM(CASE WHEN e.direction = 'cr' THEN e.amount END), 0) AS cr,
+           COALESCE(SUM(CASE WHEN e.direction = 'dr' THEN e.amount END), 0) AS dr
+         FROM entries e JOIN funds f ON f.id = e.fund_id
+         WHERE e.book_id = ? AND e.deleted_at IS NULL AND ${notCounted('e.')} AND f.currency = ? AND f.kind <> 'memo' AND ${notSkipped('e')}
+         GROUP BY y`, bookId, currency);
+      return { funds, rows, excludedRows };
     },
 
     // Pivot: one row per group, one cell per year. `net` = cr − dr.
-    async pivot(bookId, { rows: by, direction, from, to, memo }, currency) {
+    async pivot(bookId, { rows: by, direction, from, to, memo, excluded = '0' }, currency) {
       const spec = PIVOT_ROWS[by];
       const dirSql = direction === 'dr' ? "e.direction = 'dr'" : direction === 'cr' ? "e.direction = 'cr'" : '1 = 1';
       const amount = direction === 'net' ? "CASE e.direction WHEN 'cr' THEN e.amount ELSE -e.amount END" : 'e.amount';
-      const where = ['e.book_id = ?', 'e.deleted_at IS NULL', by === 'project' ? 'e.exclude = 0' : counted('e.'), 'e.currency = ?', dirSql, notSkipped('e')];
+      // excluded: '0' counted entries only (default), '1' counted plus excluded, 'only' excluded entries and excluded projects.
+      // Every row type uses the same rule, so the totals of Category, Person, Project and Fund always agree.
+      const exSql = excluded === 'only' ? notCounted('e.') : excluded === '1' ? '1 = 1' : counted('e.');
+      const where = ['e.book_id = ?', 'e.deleted_at IS NULL', exSql, 'e.currency = ?', dirSql, notSkipped('e')];
       const params = [bookId, currency];
       if (from) { where.push('e.date >= ?'); params.push(`${from}-01-01`); }
       if (to) { where.push('e.date <= ?'); params.push(`${to}-12-31`); }
       // memo: '1' (or true) includes memo funds, '0' leaves them out, 'only' shows memo funds alone.
       if (memo === 'only') where.push("e.fund_id IN (SELECT id FROM funds WHERE book_id = e.book_id AND kind = 'memo')");
       else if (memo === '0' || memo === false) where.push("e.fund_id NOT IN (SELECT id FROM funds WHERE book_id = e.book_id AND kind = 'memo')");
-      return all(
+      const rows = await all(
         `SELECT ${spec.key} AS id, ${spec.name} AS name, substr(e.date, 1, 4) AS year, SUM(${amount}) AS amount
          FROM entries e ${spec.join} WHERE ${where.join(' AND ')}
          GROUP BY ${spec.key}, year`, ...params);
+      // What the default view leaves out (excluded entries and entries of excluded projects), same period and memo filter, both directions.
+      const lo = where.filter(w => w !== exSql && w !== dirSql); lo.push(notCounted('e.'));
+      const left = await first(
+        `SELECT COALESCE(SUM(CASE WHEN e.direction = 'dr' THEN e.amount END), 0) AS dr, COALESCE(SUM(CASE WHEN e.direction = 'cr' THEN e.amount END), 0) AS cr
+         FROM entries e WHERE ${lo.join(' AND ')}`, ...params);
+      rows.leftOut = { dr: left ? left.dr : 0, cr: left ? left.cr : 0 };
+      return rows;
     },
 
     async profit(bookId, currency, fundId) {

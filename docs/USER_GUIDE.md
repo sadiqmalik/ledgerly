@@ -556,9 +556,11 @@ Reports use the base currency only. They leave out deleted rows and excluded row
 | Tab | What it shows |
 | --- | --- |
 | **Yearly** | For each fund and year: opening, credits, debits and closing balance. The total leaves out memo funds. Transfers are counted, because this view follows fund movements. |
-| **Spending by** | A table of category, person, project or fund against years. Choose debit, credit or net. **Memo funds** can be included, left out, or shown alone (**Only**). Transfers, conversions and openings are not counted. |
+| **Spending by** | A table of category, person, project or fund against years. Choose debit, credit or net. **Memo funds** can be included, left out, or shown alone (**Only**). **Excluded entries and projects** are left out by default (the same rule for Category, Person, Project and Fund, so their totals agree); choose **Include** to add them or **Only** to see just them. Tiles above the table show the total and, when something is left out, how much was spent and received in the excluded entries and projects of the same period. **Yearly** adds a muted line per year for what is excluded. The **Projects** tab lists every project with its Out, In and Net, the excluded entries inside it (Out and In), the net of everything, and what the ledger really counts; projects left out of the ledger are marked, and a closing block adds up counted, excluded-entry and excluded-project amounts. Amounts are in the ledger's base currency. Transfers, conversions and openings are not counted. |
 | **Profit** | Profit per month for a fund, with the average rate for that month. |
 | **Medical** | Medical spending per year, and the medical projects for each year. |
+
+**PDF:** the printer icon next to Add entry opens a styled A4 PDF (logo, key-figure boxes, compact striped tables, page numbers) in a new tab of a project, the Ledger (every entry of the current filters, all pages), a loan, or the Reports **Projects** tab. Use the PDF viewer's Print or Download there. The PDF is built in your browser's memory and is never saved on the server or in a file by the app. Text in non-Latin scripts may not show in the PDF.
 
 The Reports page uses the same look as Settings (pill tabs, full width) and is interactive: hover or click a bar for its figures; on **Yearly**, click a bar or **Expand all** to open the funds of a year; on **Spending by** and **Medical**, choose rows and direction with the pill buttons, click a column heading to sort, and type in **Search rows** to filter.
 

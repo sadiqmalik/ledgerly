@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLedger } from '../../hooks/LedgerContext';
 import PivotView from './PivotView';
-import { useGet, Status, Field, ctl, Segmented } from './shared';
+import { useGet, Status, Field, ctl, Segmented, Filters } from './shared';
 import Select from '../common/Select';
 
 const THIS_YEAR = new Date().getFullYear();
@@ -24,10 +24,11 @@ export default function Pivot() {
   const [from, setFrom] = useState(THIS_YEAR - 4);
   const [to, setTo] = useState(THIS_YEAR);
   const [memo, setMemo] = useState('1');
-  const state = useGet(`/books/${book.id}/reports/pivot`, { rows, direction, from, to, memo });
+  const [excluded, setExcluded] = useState('0');
+  const state = useGet(`/books/${book.id}/reports/pivot`, { rows, direction, from, to, memo, excluded });
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
+      <Filters>
         <Field label="Rows">
           <Segmented label="Rows" value={rows} onChange={setRows} options={[['category', 'Category'], ['party', 'Person'], ['project', 'Project'], ['fund', 'Fund']]} />
         </Field>
@@ -38,8 +39,11 @@ export default function Pivot() {
         <Field label="Memo funds">
           <Segmented label="Memo funds" value={memo} onChange={setMemo} options={[['1', 'Include'], ['0', 'Leave out'], ['only', 'Only']]} />
         </Field>
-      </div>
-      <Status state={state}>{pivot => <PivotView pivot={pivot} title="Per year, top 6 plus Other" />}</Status>
+        <Field label="Excluded entries and projects">
+          <Segmented label="Excluded" value={excluded} onChange={setExcluded} options={[['0', 'Leave out'], ['1', 'Include'], ['only', 'Only']]} />
+        </Field>
+      </Filters>
+      <Status state={state}>{pivot => <PivotView pivot={pivot} title="Per year, top 6 plus Other" excluded={excluded} direction={direction} />}</Status>
     </div>
   );
 }

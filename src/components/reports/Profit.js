@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useLedger } from '../../hooks/LedgerContext';
 import Amount from '../common/Amount';
 import ColumnChart from './charts/ColumnChart';
-import { useGet, Status, Card, TableWrap, Field, ctl, th, td, tdL, thL } from './shared';
+import { useGet, Status, Card, Filters, TableWrap, Field, ctl, th, td, tdL, thL } from './shared';
 import Select from '../common/Select';
 
 export default function Profit() {
@@ -17,13 +17,13 @@ export default function Profit() {
   const state = useGet(fund ? `/books/${book.id}/reports/profit` : null, { fund });
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-border bg-card p-3">
+      <Filters>
         <Field label="Fund">
           <Select style={ctl} value={fund} onChange={e => setFund(e.target.value)}>
             {funds.map(f => <option key={f.id} value={f.id}>{f.name} ({f.currency})</option>)}
           </Select>
         </Field>
-      </div>
+      </Filters>
       {!fund ? <div className="p-4 text-sm text-muted-foreground">Loading…</div> : (
         <Status state={state}>
           {({ rows }) => {

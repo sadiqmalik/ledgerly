@@ -36,13 +36,13 @@ function writeHash(f) {
 
 const SORTS = { newest: 'Newest', spent: 'Net spent (high to low)', name: 'Name' };
 const sumOf = ps => ps.reduce((a, p) => ({
-  count: a.count + 1, spent: a.spent + p.totals.spent, out: a.out + (p.totals.out || 0), in: a.in + (p.totals.in || 0), paid: a.paid + p.totals.paid,
+  count: a.count + 1, spent: a.spent + p.totals.spent, out: a.out + (p.totals.out || 0), in: a.in + (p.totals.in || 0), paid: a.paid + p.totals.paid, received: a.received + (p.totals.received || 0), pendingIn: a.pendingIn + (p.totals.pendingIn || 0),
   pending: a.pending + p.totals.pending, excluded: a.excluded + p.totals.excluded, entries: a.entries + p.totals.count,
   // A project left out of the ledger counts completely as excluded; otherwise only its excluded entries do.
   exOut: a.exOut + (p.excludeFromLedger ? (p.totals.out || 0) + (p.totals.exOut || 0) : (p.totals.exOut || 0)),
   exIn: a.exIn + (p.excludeFromLedger ? (p.totals.in || 0) + (p.totals.exIn || 0) : (p.totals.exIn || 0)),
   exProjects: a.exProjects + (p.excludeFromLedger ? 1 : 0),
-}), { count: 0, spent: 0, out: 0, in: 0, paid: 0, pending: 0, excluded: 0, entries: 0, exOut: 0, exIn: 0, exProjects: 0 });
+}), { count: 0, spent: 0, out: 0, in: 0, paid: 0, pending: 0, received: 0, pendingIn: 0, excluded: 0, entries: 0, exOut: 0, exIn: 0, exProjects: 0 });
 
 export default function ProjectList() {
   const { book, canEdit, funds, version } = useLedger();
@@ -120,8 +120,10 @@ export default function ProjectList() {
       <Row label="Total out (debit)"><Amount minor={tot.out} currency={book.baseCurrency} /></Row>
       <Row label="Total in (credit / refunds)"><Amount minor={tot.in} currency={book.baseCurrency} /></Row>
       <Row label="Net spent" strong><Amount minor={tot.spent} currency={book.baseCurrency} /></Row>
-      <Row label="Paid"><Amount minor={tot.paid} currency={book.baseCurrency} /></Row>
-      <Row label="Pending"><Amount minor={tot.pending} currency={book.baseCurrency} /></Row>
+      <Row label="Paid out (debit)"><Amount minor={tot.paid} currency={book.baseCurrency} /></Row>
+      <Row label="Pending out (debit)"><Amount minor={tot.pending} currency={book.baseCurrency} /></Row>
+      {tot.received > 0 && <Row label="Received (credit)"><Amount minor={tot.received} currency={book.baseCurrency} /></Row>}
+      {tot.pendingIn > 0 && <Row label="Pending in (credit)"><Amount minor={tot.pendingIn} currency={book.baseCurrency} /></Row>}
       {(tot.exOut > 0 || tot.exIn > 0) && (
         <div className="mt-2 border-t border-border pt-2">
           <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Excluded from the ledger</div>

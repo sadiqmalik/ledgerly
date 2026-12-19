@@ -167,9 +167,9 @@ export default function NotebookPage({ nbId, catId, notebook, reloadNotebooks })
             <div className="flex flex-wrap items-center gap-1.5">
               {!notebook.locked && <button type="button" className={btnSm} onClick={() => setCreatingCategory(true)}>New category</button>}
               {!notebook.locked && <button type="button" className={btnSmPrimary} onClick={() => addTo({})}>New entry</button>}
-              {!notebook.locked && <IconButton icon="edit" label="Edit notebook" onClick={() => setEditingNotebook(true)} />}
+              {!notebook.locked && <IconButton size="lg" icon="edit" label="Edit notebook" onClick={() => setEditingNotebook(true)} />}
               <HeaderLock locked={!!notebook.locked} onToggle={toggleNotebookLock} />
-              {notebook.canDelete && !notebook.locked && <IconButton icon="delete" label="Delete notebook" tone="danger" onClick={() => setDeletingNotebook(true)} />}
+              {notebook.canDelete && !notebook.locked && <IconButton size="lg" icon="delete" label="Delete notebook" tone="danger" onClick={() => setDeletingNotebook(true)} />}
             </div>
           )}
         </div>

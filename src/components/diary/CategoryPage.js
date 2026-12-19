@@ -54,9 +54,9 @@ export default function CategoryPage({ base, nbId, category, canEdit, notebookLo
             <div className="flex flex-wrap items-center gap-1.5">
               {open && <button type="button" className={btnSmPrimary} onClick={() => onAdd({ kind: 'date', categoryName: category.name })}>Add date</button>}
               {open && <button type="button" className={btnSm} onClick={() => onAdd({ kind: 'note', categoryName: category.name })}>Add note</button>}
-              {open && <IconButton icon="edit" label="Edit category" onClick={() => setEditing(true)} />}
+              {open && <IconButton size="lg" icon="edit" label="Edit category" onClick={() => setEditing(true)} />}
               {!notebookLocked && <HeaderLock locked={!!category.locked} onToggle={() => onToggleLock(category)} />}
-              {open && <IconButton icon="delete" label="Delete category" tone="danger" onClick={() => setConfirm(true)} />}
+              {open && <IconButton size="lg" icon="delete" label="Delete category" tone="danger" onClick={() => setConfirm(true)} />}
             </div>
           )}
         </div>

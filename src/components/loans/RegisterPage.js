@@ -1,5 +1,6 @@
 import SharedBadge from '../common/SharedBadge';
 import SearchInput from '../common/SearchInput';
+import DateTimeField from '../common/DateTimeField';
 import { CommentBox, RichComment } from '../common/RichText';
 import { StampFooter } from '../common/Stamp';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -14,6 +15,8 @@ import RegisterDialog from './RegisterDialog';
 import { RoleBadge, Tile, canEdit, canAdmin } from './shared';
 import { notifyLoansChanged } from './useLoanRegisters';
 import IconButton from '../common/IconButton';
+import PrintButton, { money } from '../common/PrintButton';
+import { stripFormat } from '../common/RichText';
 
 const NONE = '__none__';
 const KIND_LABEL = { taken: 'Taken', returned: 'Returned' };
@@ -172,18 +175,34 @@ export default function RegisterPage({ registerId }) {
               <p className="text-sm text-muted-foreground">{reg.lender} &rarr; {reg.borrower}</p>
               {reg.description && <RichComment text={reg.description} className="mt-2 max-w-prose text-sm" />}
             </div>
+<div className="flex flex-wrap items-center gap-1">
+            <PrintButton label="Open loan as PDF" build={() => ({
+              title: reg.name || 'Loan',
+              subtitle: [reg.kind, settled && 'settled', reg.currency].filter(Boolean).join('  \u00b7  '),
+              meta: [`${shown.length} of ${rows.length} entries`],
+              tiles: [{ label: 'Balance', lines: [{ label: 'Taken', value: money(tot.taken, reg.currency) }, { label: 'Returned', value: money(tot.returned, reg.currency) }, { label: 'Balance', value: money(tot.balance, reg.currency), strong: true }] }],
+              sections: [{ title: 'Entries', columns: [
+                { key: 'date', label: 'Date', width: '72px' }, { key: 'what', label: 'Description' }, { key: 'who', label: 'Person' },
+                { key: 'taken', label: 'Taken', align: 'right' }, { key: 'returned', label: 'Returned', align: 'right' }
+              ], rows: shown.map(r => ({
+                date: r.date, what: stripFormat(r.comment || '') || '(no comment)',
+                who: [r.lender && `${r.kind === 'returned' ? 'Repaid to' : 'From'} ${r.lender}`, r.receiver && r.receiver !== r.lender && `Received by ${r.receiver}`].filter(Boolean).join(', '),
+                taken: r.kind === 'taken' ? money(r.amount) : '', returned: r.kind === 'returned' ? money(r.amount) : ''
+              })), footer: { what: 'Total', taken: money(tot.taken), returned: money(tot.returned) } }]
+            })} />
             {admin && (
-              <div className="flex flex-wrap gap-2">
+              <>
                 {settled
-                  ? <IconButton icon="undo" label="Reopen loan" onClick={() => setSettled(false)} disabled={busy} />
-                  : <button type="button" className={btnSecondary} disabled={!hasEntries || tot.balance !== 0} aria-describedby="loan-settle-hint"
-                      onClick={() => { setActionError(''); setConfirm({ type: 'settle' }); }}>Mark as settled</button>}
-                <IconButton icon="edit" label="Edit loan" onClick={() => setEditReg(true)} />
-                <IconButton icon="copy" label="Duplicate loan" onClick={() => setDupReg(true)} />
-                <button type="button" className={btnDanger} disabled={hasEntries} aria-describedby={hasEntries ? 'loan-settle-hint' : undefined}
-                  onClick={() => { setActionError(''); setConfirm({ type: 'register' }); }}>Delete loan</button>
-              </div>
+                  ? <IconButton size="lg" icon="undo" label="Reopen loan" onClick={() => setSettled(false)} disabled={busy} />
+                  : <IconButton size="lg" icon="check" label="Mark as settled" hint="Needs at least one entry and a balance of zero. Entries become read only until you reopen it." disabled={!hasEntries || tot.balance !== 0 || busy}
+                      onClick={() => { setActionError(''); setConfirm({ type: 'settle' }); }} />}
+                <IconButton size="lg" icon="edit" label="Edit loan" onClick={() => setEditReg(true)} />
+                <IconButton size="lg" icon="copy" label="Duplicate loan" onClick={() => setDupReg(true)} />
+                <IconButton size="lg" icon="delete" tone="danger" label="Delete loan" hint="A loan with entries cannot be deleted." disabled={hasEntries}
+                  onClick={() => { setActionError(''); setConfirm({ type: 'register' }); }} />
+              </>
             )}
+          </div>
           </div>
           {settled && <p className="mt-2 text-xs text-muted-foreground">This loan is settled. Entries are read only until it is reopened.</p>}
           {admin && ((!settled && (!hasEntries || tot.balance !== 0)) || hasEntries) && (
@@ -195,17 +214,22 @@ export default function RegisterPage({ registerId }) {
           <StampFooter createdAt={reg.createdAt} updatedAt={reg.updatedAt} by={reg.createdByName} />
         </header>
 
-          <div className="space-y-2 rounded-xl border border-border bg-card p-3">
+          <div className="space-y-2 rounded-xl border border-border bg-card p-2.5">
             <div className="flex flex-wrap items-start gap-2">
-              <SearchInput className="min-w-[12rem] flex-1" ariaLabel="Search entries" value={q} onChange={setQ} placeholder="Search comment, receiver or lender" />
               <EitherSwitches labelBelow label="Entry type" value={kind === 'all' ? '' : kind} onChange={v => setKind(v || 'all')} options={[['taken', 'Taken'], ['returned', 'Returned']]} />
-              <button type="button" aria-expanded={datesOpen || Boolean(from || to)} className={btnSecondary} onClick={() => setDatesOpen(o => !o)}>Dates{from || to ? ' •' : ''}</button>
-              {writable && <button type="button" className={`${btnPrimary} ml-auto`} onClick={() => setEntryDlg({ entry: null })}>Add entry</button>}
+              <span className="relative inline-flex">
+                <IconButton size="lg" icon="calendar" label="Dates" hint={from || to ? 'A date range is active. Click to change or clear it.' : undefined}
+                  className={datesOpen || from || to ? '!bg-accent/15 !text-accent' : ''} onClick={() => setDatesOpen(o => !o)} />
+              </span>
+              <span className="ml-auto flex items-center gap-2">
+                <SearchInput className="w-40 sm:w-56" ariaLabel="Search entries" value={q} onChange={setQ} placeholder="Search entries" />
+                {writable && <IconButton size="lg" icon="plus" label="Add entry" className="!bg-accent !text-accent-foreground hover:!opacity-90" onClick={() => setEntryDlg({ entry: null })} />}
+              </span>
             </div>
             {(datesOpen || from || to) && (
-              <div className="flex flex-wrap items-end gap-3">
-                <label className="text-sm font-medium"><span className="block">From</span><input type="date" min="1900-01-01" max="9999-12-31" className={inputCls} value={from} onChange={e => setFrom(e.target.value)} /></label>
-                <label className="text-sm font-medium"><span className="block">To</span><input type="date" min="1900-01-01" max="9999-12-31" className={inputCls} value={to} onChange={e => setTo(e.target.value)} /></label>
+              <div className="flex flex-wrap items-end gap-3 border-t border-border pt-2">
+                <div className="w-44"><DateTimeField label="From" showTime={false} date={from} onDate={setFrom} /></div>
+                <div className="w-44"><DateTimeField label="To" showTime={false} date={to} onDate={setTo} /></div>
                 {(from || to) && <button type="button" className="pb-2 text-xs text-muted-foreground underline" onClick={() => { setFrom(''); setTo(''); }}>Clear dates</button>}
               </div>
             )}

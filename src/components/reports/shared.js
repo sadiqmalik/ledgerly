@@ -26,19 +26,51 @@ export function Status({ state, children }) {
   return children(state.data);
 }
 
-export const Card = ({ title, children }) => (
-  <section className="rounded-xl border border-border bg-card p-4" style={{ minWidth: 0 }}>
-    {title && <h3 className="text-sm font-semibold mb-3">{title}</h3>}
+// Boxed section: a header with a divider (title left, optional note or action right), then the content.
+export const Card = ({ title, note, children }) => (
+  <section className="min-w-0 rounded-xl border border-border bg-card p-4">
+    {(title || note) && (
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border pb-2">
+        {title && <h3 className="text-sm font-semibold">{title}</h3>}
+        {note && <span className="text-xs text-muted-foreground">{note}</span>}
+      </div>
+    )}
     {children}
   </section>
+);
+
+// Key figures as small boxed tiles in one auto-fill grid: [{ label, value (node), hint, tone }] for one figure, or
+// { label, lines: [{ label, value, strong }] } for a small group (for example Out / In / Net). Labels stay on one line.
+export const Tiles = ({ items }) => (
+  <div className="grid items-stretch gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,11.5rem),1fr))]">
+    {items.filter(Boolean).map(i => (
+      <div key={i.label} title={i.hint} className={`flex min-w-0 flex-col rounded-xl border border-border bg-card px-3 py-2 ${i.tone === 'muted' ? 'bg-muted/30' : ''}`}>
+        <div className="truncate text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{i.label}</div>
+        {i.lines ? (
+          <div className="mt-1 space-y-0.5 border-t border-border pt-1 text-sm">
+            {i.lines.filter(Boolean).map(l => (
+              <div key={l.label} className={`flex items-baseline justify-between gap-2 ${l.strong ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+                <span>{l.label}</span><span className={`tabular-nums ${l.strong ? '' : 'text-foreground'}`}>{l.value}</span>
+              </div>
+            ))}
+          </div>
+        ) : <div className="mt-0.5 text-base font-semibold tabular-nums text-foreground">{i.value}</div>}
+      </div>
+    ))}
+  </div>
+);
+
+// The filter bar above a report: one boxed row of labelled controls.
+export const Filters = ({ children }) => (
+  <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">{children}</div>
 );
 
 export const TableWrap = ({ children }) => (
   <div style={{ overflowX: 'auto', maxWidth: '100%' }}>{children}</div>
 );
 
-export const th = { textAlign: 'right', padding: '6px 10px', fontWeight: 600, whiteSpace: 'nowrap', borderBottom: '1px solid var(--border)', color: 'var(--muted-foreground)', fontSize: 12 };
-export const td = { textAlign: 'right', padding: '6px 10px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid var(--border)' };
+export const th = { textAlign: 'right', padding: '6px 10px', fontWeight: 600, whiteSpace: 'nowrap', borderBottom: '1px solid var(--border)', color: 'var(--muted-foreground)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.04em' };
+export const td = { textAlign: 'right', padding: '5px 10px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', borderBottom: '1px solid var(--border)' };
 export const tdL = { ...td, textAlign: 'left' };
 export const thL = { ...th, textAlign: 'left' };
 

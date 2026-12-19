@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLedger } from '../../hooks/LedgerContext';
 import Amount from '../common/Amount';
 import ColumnChart from './charts/ColumnChart';
-import { useGet, Status, Card, TableWrap, th, td, tdL, thL } from './shared';
+import { useGet, Status, Card, Tiles, TableWrap, th, td, tdL, thL } from './shared';
 import { btnSecondary } from '../settings/ui';
 
 export default function Yearly() {
@@ -21,10 +21,19 @@ export default function Yearly() {
         const pick = label => setOpen(o => ({ ...o, [label]: !o[label] }));
         return (
           <>
-            <Card title={`Total closing balance per year (${book.baseCurrency})`}>
+            <Tiles items={[
+              { label: `${desc[0].year}`, lines: [
+                { label: 'Opening', value: <Amount minor={desc[0].total.opening} currency={book.baseCurrency} /> },
+                { label: 'Credit', value: <Amount minor={desc[0].total.cr} currency={book.baseCurrency} /> },
+                { label: 'Debit', value: <Amount minor={desc[0].total.dr} currency={book.baseCurrency} /> },
+                { label: 'Closing', value: <Amount minor={desc[0].total.closing} currency={book.baseCurrency} />, strong: true }] },
+              desc[0].excluded && (desc[0].excluded.cr > 0 || desc[0].excluded.dr > 0) && { label: `${desc[0].year} excluded`, tone: 'muted', hint: 'Excluded entries and projects, not in the figures', lines: [
+                { label: 'Credit', value: <Amount minor={desc[0].excluded.cr} currency={book.baseCurrency} /> },
+                { label: 'Debit', value: <Amount minor={desc[0].excluded.dr} currency={book.baseCurrency} /> }] }
+            ]} />
+            <Card title={`Total closing balance per year (${book.baseCurrency})`} note="Click a bar to open that year's funds below">
               <ColumnChart data={data} series={series} currency={book.baseCurrency} ariaLabel={`Closing balance per year, ${book.baseCurrency}`}
                 onSelect={pick} selected={desc.find(y => open[y.year]) ? String(desc.find(y => open[y.year]).year) : null} />
-              <p className="mt-1 text-xs text-muted-foreground">Click a bar to open that year's funds in the table below.</p>
             </Card>
             <Card>
               <div className="mb-2 flex justify-end">
@@ -57,6 +66,12 @@ export default function Yearly() {
                             <td style={td}><Amount minor={y.total.opening} currency={book.baseCurrency} /></td><td style={td}><Amount minor={y.total.cr} currency={book.baseCurrency} /></td>
                             <td style={td}><Amount minor={y.total.dr} currency={book.baseCurrency} /></td><td style={td}><Amount minor={y.total.closing} currency={book.baseCurrency} /></td>
                           </tr>
+                          {y.excluded && (y.excluded.cr > 0 || y.excluded.dr > 0) && (
+                            <tr style={{ color: 'var(--muted-foreground)', fontSize: 12 }}>
+                              <td style={{ ...tdL, paddingLeft: 28 }}>Excluded, not counted above</td><td style={td} />
+                              <td style={td}><Amount minor={y.excluded.cr} currency={book.baseCurrency} /></td><td style={td}><Amount minor={y.excluded.dr} currency={book.baseCurrency} /></td><td style={td} />
+                            </tr>
+                          )}
                           {isOpen && real.map(f => line(f, false))}
                           {isOpen && memo.length > 0 && (
                             <tr><td colSpan={5} style={{ borderBottom: '2px solid var(--border)', padding: 0 }} /></tr>

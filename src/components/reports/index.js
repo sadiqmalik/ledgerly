@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Yearly from './Yearly';
 import Pivot from './Pivot';
+import Projects from './Projects';
 import Profit from './Profit';
 import Medical from './Medical';
 import { PALETTE_CSS } from './shared';
@@ -8,6 +9,7 @@ import { PALETTE_CSS } from './shared';
 const TABS = [
   ['yearly', 'Yearly', Yearly],
   ['pivot', 'Spending by', Pivot],
+  ['projects', 'Projects', Projects],
   ['profit', 'Profit', Profit],
   ['medical', 'Medical', Medical]
 ];
@@ -18,7 +20,6 @@ export default function Reports() {
   return (
     <section className="rpt w-full min-w-0 space-y-5" aria-label="Reports">
       <style>{PALETTE_CSS}</style>
-      <div><p className="text-sm text-muted-foreground">Yearly balances, spending, profit and medical totals. Hover or click a bar for the figures.</p></div>
       <div role="tablist" aria-label="Report sections" className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
         {TABS.map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
