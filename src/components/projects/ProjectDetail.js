@@ -230,7 +230,18 @@ export default function ProjectDetail({ id }) {
                 project.trackPaid && { label: 'Payments', lines: [{ label: 'Paid out', value: money(t.paid, C) }, { label: 'Pending out', value: money(t.pending, C) }, t.received > 0 && { label: 'Received', value: money(t.received, C) }, t.pendingIn > 0 && { label: 'Pending in', value: money(t.pendingIn, C) }].filter(Boolean) },
                 project.budget ? { label: 'Budget', lines: [{ label: 'Budget', value: money(project.budget, cur) }] } : null
               ].filter(Boolean),
-              sections: [{ title: 'Entries', columns: ENTRY_COLUMNS, rows: entryRows(filtered, book.baseCurrency), footer: { what: 'Total', dr: money(lt.out, C), cr: money(lt.in, C) } }]
+              sections: [
+                catRows.length > 0 && {
+                  title: 'By category', note: 'Counted entries; excluded shown separately',
+                  columns: [{ key: 'name', label: 'Category' }, { key: 'share', label: 'Share', align: 'right' }, { key: 'out', label: 'Out', align: 'right' }, { key: 'in', label: 'In', align: 'right' }, { key: 'net', label: 'Net', align: 'right' }, { key: 'exOut', label: 'Excl. out', align: 'right' }, { key: 'exIn', label: 'Excl. in', align: 'right' }],
+                  rows: [...catRows].sort((x, y) => (y.out + y.exOut) - (x.out + x.exOut)).map(c => ({
+                    name: c.name, share: cOut > 0 ? `${Math.round((c.out / cOut) * 100)}%` : '', out: money(c.out, C), in: money(c.in, C), net: money(c.out - c.in, C),
+                    exOut: c.exOut ? money(c.exOut, C) : '', exIn: c.exIn ? money(c.exIn, C) : ''
+                  })),
+                  footer: { name: 'Total', share: '', out: money(catRows.reduce((a, c) => a + c.out, 0), C), in: money(catRows.reduce((a, c) => a + c.in, 0), C), net: money(catRows.reduce((a, c) => a + c.out - c.in, 0), C), exOut: money(catRows.reduce((a, c) => a + c.exOut, 0), C), exIn: money(catRows.reduce((a, c) => a + c.exIn, 0), C) }
+                },
+                { title: 'Entries', columns: ENTRY_COLUMNS, rows: entryRows(filtered, book.baseCurrency), footer: { what: 'Total', dr: money(lt.out, C), cr: money(lt.in, C) } }
+              ].filter(Boolean)
             };
           }} />
           <IconButton size="lg" icon="book" label="View in Ledger" onClick={() => { window.location.hash = `#/ledger?project=${encodeURIComponent(project.id)}&year=all`; }} />
