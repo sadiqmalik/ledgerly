@@ -91,3 +91,8 @@ To deploy: a Cloudflare account with Workers, D1 and R2 enabled, and Wrangler lo
 - Runs on the Cloudflare free or low tiers: no always-on server, nightly JSON backups to R2, exports to CSV, Excel and JSON.
 - One UI style everywhere: boxed cards, switches instead of checkboxes and option pickers, shared dialogs (`Modal`, `ConfirmDialog`).
 - Times use the `APP_TIMEZONE` setting (default Europe/Stockholm); dates are ISO `YYYY-MM-DD` and inputs are limited to years 1900 to 9999.
+
+## Reports, excluded rule and PDF (2026-12)
+
+- `GET /books/:b/reports/pivot` takes `excluded=0|1|only` (default `0`: counted entries only, the same rule for every `rows` type) and returns `leftOut { dr, cr }` (excluded entries and entries of excluded projects in the same period and memo filter). `GET /reports/yearly` returns `excluded { cr, dr }` per year. Project totals add `received`, `pendingIn`, `exReceived`, `exPendingIn`; `paid` and `pending` are debits only and paid needs a `paid_date`.
+- The UI builds PDFs in the browser with `jspdf` and `jspdf-autotable` (dependencies, loaded on demand from `src/components/common/PrintButton.js`); the PDF opens in a new tab from an in-memory blob URL and is never stored by the app.
