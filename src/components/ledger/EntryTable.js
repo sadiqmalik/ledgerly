@@ -32,7 +32,6 @@ const ProjectTag = ({ projectId, names, link }) => {
 
 const Tags = ({ e, closed, refunded }) => (
   <>
-    {closed && <LockIcon year={e.date.slice(0, 4)} className="mr-1 align-[-1px]" />}
     {e.linkId && <span title="Linked transfer leg" aria-label="Linked transfer" className="mr-1">&#8596;</span>}
     {refunded && <span title="Balanced by a matching entry" className="mr-1 inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded bg-accent/10 text-accent font-medium">⚖ Balanced</span>}
     {(e.exclude || e.projectExcluded) && <span title={e.exclude ? undefined : 'Its project is excluded from the ledger'} className="ml-1 text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{e.exclude ? 'excluded' : 'project excluded'}</span>}
@@ -80,7 +79,7 @@ export default function EntryTable({ rows, openings = [], openingCaption = '', o
               onClick={ev => ev.stopPropagation()} onKeyDown={ev => ev.stopPropagation()}
               className="size-4 shrink-0 accent-[var(--accent)]" />
           )}
-          <div className="w-[4.75rem] shrink-0 whitespace-nowrap text-xs text-muted-foreground">{e.date}</div>
+          <div className="flex w-[5.75rem] shrink-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground"><span>{e.date}</span>{isClosedDate(e.date) && <LockIcon year={e.date.slice(0, 4)} />}</div>
           <div className="min-w-0 flex-1">
             <div className="truncate font-medium text-foreground" title={e.comment && !e.comment.includes('\n') ? stripFormat(e.comment) : undefined}>
               <Tags e={e} closed={isClosedDate(e.date)} refunded={refunded.has(e.id)} /><EntryComment entry={e} onActivate={() => open(e)} fallback={<span className="font-normal text-muted-foreground">(no comment)</span>} />

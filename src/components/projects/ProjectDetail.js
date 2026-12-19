@@ -194,7 +194,7 @@ export default function ProjectDetail({ id }) {
   };
   const pick = e => setEntryDlg({ entry: e });
   const rowCls = () => 'cursor-pointer hover:bg-muted/60';
-  const lock = e => isClosedDate(e.date) && <LockIcon year={e.date.slice(0, 4)} className="mr-1 align-[-1px]" />;
+  const lock = e => <LockIcon year={e.date.slice(0, 4)} />;
 
   const memo = fund?.kind === 'memo';
   const remaining = project.budget ? project.budget - t.spent : null;
@@ -324,7 +324,7 @@ export default function ProjectDetail({ id }) {
                     onClick={ev => ev.stopPropagation()} onKeyDown={ev => ev.stopPropagation()}
                     className="size-4 shrink-0 accent-[var(--accent)]" />
                 )}
-                <div className="w-[4.75rem] shrink-0 whitespace-nowrap text-xs text-muted-foreground">{lock(e)}{e.date}</div>
+                <div className="flex w-[5.75rem] shrink-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground"><span>{e.date}</span>{isClosedDate(e.date) && lock(e)}</div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium text-foreground" title={e.comment && !e.comment.includes('\n') ? e.comment : undefined}>
                     {refunded.has(e.id) && <RefundedBadge />}{(e.partyName || e.partyId) && (<><PartyChip partyId={e.partyId} name={e.partyName} className="uppercase" /><span className="font-normal text-muted-foreground"> - </span></>)}<EntryComment entry={e} onActivate={() => pick(e)} fallback={e.categoryName || <span className="font-normal text-muted-foreground">(no comment)</span>} />
