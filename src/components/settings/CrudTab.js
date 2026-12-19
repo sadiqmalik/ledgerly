@@ -185,7 +185,7 @@ export default function CrudTab({
           {rows.map(row => {
             const archived = isArchived(row);
             const primary = columns.find(c => c.primary);
-            const details = columns.filter(c => !c.primary);
+            const details = columns.filter(c => !c.primary).map(c => ({ c, value: c.cell(row, fullCtx) })).filter(d => !(d.value == null || d.value === '' || d.value === '-'));
             return (
               <div
                 key={row.id}
@@ -208,9 +208,7 @@ export default function CrudTab({
                     {showCounts && <div className="shrink-0 self-start">{countOf(row)}</div>}
                   </div>
                 )}
-                {details.map(c => {
-                  const value = c.cell(row, fullCtx);
-                  if (value == null || value === '' || value === '-') return null;
+                {details.map(({ c, value }) => {
                   return (
                     <div key={c.key} className="flex items-baseline justify-between gap-3 py-0.5 text-sm">
                       <span className="shrink-0 text-muted-foreground">{c.label}</span>

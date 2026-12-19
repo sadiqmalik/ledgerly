@@ -4,7 +4,9 @@ import Amount from '../common/Amount';
 import ConfirmDialog from '../common/ConfirmDialog';
 import { errorMessage } from '../common/format';
 import { useLedger } from '../../hooks/LedgerContext';
-import { useResource, btnSecondary, btnDanger } from './ui';
+import { useResource } from './ui';
+import IconButton from '../common/IconButton';
+import { StampFooter, fmt } from '../common/Stamp';
 
 export default function YearsTab({ bookId, canEdit }) {
   const { refreshYears, notifyChanged, fundById } = useLedger();
@@ -43,21 +45,21 @@ export default function YearsTab({ bookId, canEdit }) {
       {(error || err) && <p role="alert" className="text-sm text-negative">{error || err}</p>}
       {loading && <p className="text-sm text-muted-foreground">Loading...</p>}
       {!loading && !data.length && <p className="text-sm text-muted-foreground">No years yet.</p>}
-      <ul className="grid items-start gap-3 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]" style={{ listStyle: 'none' }}>
+      <ul className="grid items-start gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))]" style={{ listStyle: 'none' }}>
         {data.map(y => {
           const c = checks[y.year];
           return (
-            <li key={y.year} className={`rounded-lg border border-border bg-card p-3`}>
-              <div>
-                <span className="font-medium">{y.year}</span>
-                <span className="ml-2 text-sm text-muted-foreground">
-                  {y.closed ? `Closed${y.closedAt ? ` ${String(y.closedAt).slice(0, 10)}` : ''}` : 'Open'}
-                </span>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className={btnSecondary} disabled={busy === String(y.year)} onClick={() => check(y.year)}>Check</button>
-                {canEdit && !y.closed && <button type="button" className={btnSecondary} disabled={busy === String(y.year)} onClick={() => close(y.year)}>Close</button>}
-                {canEdit && y.closed && <button type="button" className={btnDanger} disabled={busy === String(y.year)} onClick={() => reopen(y.year)}>Reopen</button>}
+            <li key={y.year} className="flex flex-col rounded-xl border border-border bg-card p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="text-base font-semibold">{y.year}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${y.closed ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'}`}>{y.closed ? 'Closed' : 'Open'}</span>
+                </div>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <IconButton icon="check" label="Check" hint="Compare the balances now with the snapshot taken when the year was closed." placement="below" disabled={busy === String(y.year)} onClick={() => check(y.year)} />
+                  {canEdit && !y.closed && <IconButton icon="lock" label="Close year" hint="Lock the year's entries and save a snapshot of the balances." placement="below" disabled={busy === String(y.year)} onClick={() => close(y.year)} />}
+                  {canEdit && y.closed && <IconButton icon="unlock" label="Reopen year" hint="Make the entries editable again." tone="danger" placement="below" disabled={busy === String(y.year)} onClick={() => reopen(y.year)} />}
+                </div>
               </div>
               {c && (c.ok ? <p className="mt-2 text-sm text-positive">Matches the snapshot.</p> : (
                 <div className="mt-2 space-y-1 border-t border-border pt-2 text-sm">
@@ -72,6 +74,7 @@ export default function YearsTab({ bookId, canEdit }) {
                   ))}
                 </div>
               ))}
+              {y.closed && y.closedAt && <StampFooter extra={`Closed ${fmt(y.closedAt)}`} />}
             </li>
           );
         })}
