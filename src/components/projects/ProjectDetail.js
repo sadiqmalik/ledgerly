@@ -127,9 +127,9 @@ export default function ProjectDetail({ id }) {
   const sumRows = rows => rows.reduce((a, e) => {
     const v = e.direction === 'cr' ? -e.amount : e.amount;
     if (e.exclude) { a.excluded += v; if (e.direction === 'cr') a.exIn += e.amount; else a.exOut += e.amount; }
-    if (!e.exclude || inclEx) { a.spent += v; if (e.direction === 'cr') a.in += e.amount; else a.out += e.amount; if (e.status === 'paid') a.paid += v; else a.pending += v; }
+    if (!e.exclude || inclEx) { a.spent += v; if (e.direction === 'cr') a.in += e.amount; else a.out += e.amount; const done = e.status === 'paid' && !!e.paidDate; if (e.direction === 'cr') { if (done) a.received += e.amount; else a.pendingIn += e.amount; } else if (done) a.paid += e.amount; else a.pending += e.amount; }
     a.count += 1; return a;
-  }, { spent: 0, out: 0, in: 0, paid: 0, pending: 0, excluded: 0, exOut: 0, exIn: 0, count: 0 });
+  }, { spent: 0, out: 0, in: 0, paid: 0, pending: 0, received: 0, pendingIn: 0, excluded: 0, exOut: 0, exIn: 0, count: 0 });
   const rowCur = e => e.currency || cur;
   const currencies = [...new Set(entries.map(rowCur))];
   // Totals currency: base for server totals; fund currency for client totals (foreign fund or active filters).
@@ -137,7 +137,7 @@ export default function ProjectDetail({ id }) {
   const sumCurrency = currencies.includes(cur) || !currencies.length ? cur : currencies[0];
   const withEx = x => (inclEx ? {
     ...x, out: x.out + x.exOut, in: x.in + x.exIn, spent: x.spent + x.exOut - x.exIn,
-    paid: x.paid + x.exPaid, pending: x.pending + x.exPending
+    paid: x.paid + x.exPaid, pending: x.pending + x.exPending, received: x.received + x.exReceived, pendingIn: x.pendingIn + x.exPendingIn
   } : x);
   const t0 = clientMode ? sumRows(entries.filter(e => rowCur(e) === sumCurrency)) : withEx(t0srv);
   const t = sumActive ? sumRows(scoped.filter(e => rowCur(e) === sumCurrency)) : t0;
@@ -412,8 +412,10 @@ export default function ProjectDetail({ id }) {
             <Row label="Total out (debit)"><Amount currency={totalCur} minor={cOut} /></Row>
             <Row label="Total in (credit / refunds)"><Amount currency={totalCur} minor={cIn} /></Row>
             <Row label="Net spent" strong><Amount currency={totalCur} minor={cOut - cIn} /></Row>
-            {project.trackPaid && <Row label="Paid"><Amount currency={totalCur} minor={t.paid} /></Row>}
-            {project.trackPaid && <Row label="Pending"><Amount currency={totalCur} minor={t.pending} /></Row>}
+            {project.trackPaid && <Row label="Paid out (debit)"><Amount currency={totalCur} minor={t.paid} /></Row>}
+            {project.trackPaid && <Row label="Pending out (debit)"><Amount currency={totalCur} minor={t.pending} /></Row>}
+            {project.trackPaid && t.received > 0 && <Row label="Received (credit)"><Amount currency={totalCur} minor={t.received} /></Row>}
+            {project.trackPaid && t.pendingIn > 0 && <Row label="Pending in (credit)"><Amount currency={totalCur} minor={t.pendingIn} /></Row>}
             {hasX && (
               <>
                 <Head>Excluded entries</Head>

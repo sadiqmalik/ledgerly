@@ -43,7 +43,7 @@ describe('projects, reports and years API', () => {
     const created = await editor.post(`${U}/projects`).send({ name: 'Trip', kind: 'trip', fundId: 'checking', budget: 50000 });
     assert.equal(created.status, 201);
     assert.equal(created.body.fundName, 'Checking');
-    assert.deepEqual(created.body.totals, { spent: 0, out: 0, in: 0, paid: 0, pending: 0, excluded: 0, exOut: 0, exIn: 0, exPaid: 0, exPending: 0, count: 0 });
+    assert.deepEqual(created.body.totals, { spent: 0, out: 0, in: 0, paid: 0, pending: 0, excluded: 0, exOut: 0, exIn: 0, exPaid: 0, exPending: 0, received: 0, exReceived: 0, pendingIn: 0, exPendingIn: 0, count: 0 });
     const pid = created.body.id;
     const custom = await editor.post(`${U}/projects`).send({ name: 'Hajj', kind: '  Pilgrimage ', fundId: null });
     assert.equal(custom.status, 201);
@@ -53,14 +53,15 @@ describe('projects, reports and years API', () => {
     const empty = await editor.post(`${U}/projects`).send({ name: 'Empty', kind: 'other', fundId: null });
     assert.equal((await editor.delete(`${U}/projects/${empty.body.id}`)).status, 200);
 
-    await add({ projectId: pid, amount: 3000, categoryId: 'cat_travel', meta: { hotel: 'X', nights: 2 } });
+    const paidOn = { paidDate: '2026-01-10' };
+    await add({ projectId: pid, amount: 3000, ...paidOn, categoryId: 'cat_travel', meta: { hotel: 'X', nights: 2 } });
     await add({ projectId: pid, amount: 2000, status: 'pending', categoryId: 'cat_travel', meta: { hotel: 'Y' } });
-    await add({ projectId: pid, amount: 500, categoryId: 'cat_food', meta: { meal: 'lunch' } });
-    await add({ projectId: pid, amount: 700, exclude: true });
-    await add({ projectId: pid, amount: 100, direction: 'cr' });
+    await add({ projectId: pid, amount: 500, ...paidOn, categoryId: 'cat_food', meta: { meal: 'lunch' } });
+    await add({ projectId: pid, amount: 700, ...paidOn, exclude: true });
+    await add({ projectId: pid, amount: 100, ...paidOn, direction: 'cr' });
 
     const one = (await viewer.get(`${U}/projects/${pid}`)).body;
-    assert.deepEqual(one.totals, { spent: 5400, out: 5500, in: 100, paid: 3400, pending: 2000, excluded: 700, exOut: 700, exIn: 0, exPaid: 700, exPending: 0, count: 5 });
+    assert.deepEqual(one.totals, { spent: 5400, out: 5500, in: 100, paid: 3500, pending: 2000, received: 100, excluded: 700, exOut: 700, exIn: 0, exPaid: 700, exPending: 0, exReceived: 0, pendingIn: 0, exPendingIn: 0, count: 5 });
     assert.deepEqual(one.byCategory.find(c => c.name === 'Travel'), { categoryId: 'cat_travel', name: 'Travel', amount: 5000, out: 5000, in: 0, exOut: 0, exIn: 0 });
     assert.equal(one.byCategory.find(c => c.categoryId === null).name, '(none)');
     assert.deepEqual(one.metaKeys, ['hotel', 'meal', 'nights']);

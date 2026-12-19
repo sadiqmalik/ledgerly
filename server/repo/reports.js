@@ -24,7 +24,7 @@ const createReportsRepo = (db, ledger) => {
   const { run, all, first } = ledger;
 
   const projectTotals = async (bookId, ids, currency) => {
-    const totals = new Map(ids.map(i => [i, { spent: 0, out: 0, in: 0, paid: 0, pending: 0, excluded: 0, exOut: 0, exIn: 0, exPaid: 0, exPending: 0, count: 0 }]));
+    const totals = new Map(ids.map(i => [i, { spent: 0, out: 0, in: 0, paid: 0, pending: 0, excluded: 0, exOut: 0, exIn: 0, exPaid: 0, exPending: 0, received: 0, exReceived: 0, pendingIn: 0, exPendingIn: 0, count: 0 }]));
     if (!ids.length) return totals;
     // One GROUP BY over the book (no id list, so D1's 100-parameter limit cannot be hit).
     const rows = await all(
@@ -34,16 +34,20 @@ const createReportsRepo = (db, ledger) => {
          COALESCE(SUM(CASE WHEN currency = ? AND exclude = 0 THEN CASE direction WHEN 'dr' THEN amount ELSE -amount END END), 0) AS spent,
          COALESCE(SUM(CASE WHEN currency = ? AND exclude = 0 AND direction = 'dr' THEN amount END), 0) AS out_amt,
          COALESCE(SUM(CASE WHEN currency = ? AND exclude = 0 AND direction = 'cr' THEN amount END), 0) AS in_amt,
-         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 0 AND status = 'paid' THEN CASE direction WHEN 'dr' THEN amount ELSE -amount END END), 0) AS paid,
-         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 0 AND status = 'pending' THEN CASE direction WHEN 'dr' THEN amount ELSE -amount END END), 0) AS pending,
+         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 0 AND direction = 'dr' AND status = 'paid' AND COALESCE(paid_date, '') <> '' THEN amount END), 0) AS paid,
+         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 0 AND direction = 'dr' AND NOT (status = 'paid' AND COALESCE(paid_date, '') <> '') THEN amount END), 0) AS pending,
+         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 0 AND direction = 'cr' AND status = 'paid' AND COALESCE(paid_date, '') <> '' THEN amount END), 0) AS received,
+         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 0 AND direction = 'cr' AND NOT (status = 'paid' AND COALESCE(paid_date, '') <> '') THEN amount END), 0) AS pending_in,
          COALESCE(SUM(CASE WHEN currency = ? AND exclude = 1 AND direction = 'dr' THEN amount END), 0) AS ex_out,
          COALESCE(SUM(CASE WHEN currency = ? AND exclude = 1 AND direction = 'cr' THEN amount END), 0) AS ex_in,
-         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 1 AND status = 'paid' THEN CASE direction WHEN 'dr' THEN amount ELSE -amount END END), 0) AS ex_paid,
-         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 1 AND status = 'pending' THEN CASE direction WHEN 'dr' THEN amount ELSE -amount END END), 0) AS ex_pending
+         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 1 AND direction = 'dr' AND status = 'paid' AND COALESCE(paid_date, '') <> '' THEN amount END), 0) AS ex_paid,
+         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 1 AND direction = 'dr' AND NOT (status = 'paid' AND COALESCE(paid_date, '') <> '') THEN amount END), 0) AS ex_pending,
+         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 1 AND direction = 'cr' AND status = 'paid' AND COALESCE(paid_date, '') <> '' THEN amount END), 0) AS ex_received,
+         COALESCE(SUM(CASE WHEN currency = ? AND exclude = 1 AND direction = 'cr' AND NOT (status = 'paid' AND COALESCE(paid_date, '') <> '') THEN amount END), 0) AS ex_pending_in
        FROM entries WHERE book_id = ? AND deleted_at IS NULL AND project_id IS NOT NULL
-       GROUP BY project_id`, currency, currency, currency, currency, currency, currency, currency, currency, currency, currency, bookId);
+       GROUP BY project_id`, currency, currency, currency, currency, currency, currency, currency, currency, currency, currency, currency, currency, currency, currency, bookId);
     for (const r of rows) {
-      if (totals.has(r.project_id)) Object.assign(totals.get(r.project_id), { spent: r.spent, out: r.out_amt, in: r.in_amt, paid: r.paid, pending: r.pending, excluded: r.excluded, exOut: r.ex_out, exIn: r.ex_in, exPaid: r.ex_paid, exPending: r.ex_pending, count: r.n });
+      if (totals.has(r.project_id)) Object.assign(totals.get(r.project_id), { spent: r.spent, out: r.out_amt, in: r.in_amt, paid: r.paid, pending: r.pending, excluded: r.excluded, exOut: r.ex_out, exIn: r.ex_in, exPaid: r.ex_paid, exPending: r.ex_pending, received: r.received, exReceived: r.ex_received, pendingIn: r.pending_in, exPendingIn: r.ex_pending_in, count: r.n });
     }
     return totals;
   };
