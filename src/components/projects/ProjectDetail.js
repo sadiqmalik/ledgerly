@@ -22,7 +22,7 @@ import MultiSelect, { NONE } from '../common/MultiSelect';
 import Summary, { Row } from './Summary';
 import ProjectForm from './ProjectForm';
 import EntryForm from './EntryForm';
-import { kindBadge, closedBadge, dateRange, BudgetBar, labelOf } from './shared';
+import { kindBadge, closedBadge, excludedBadge, dateRange, BudgetBar, labelOf } from './shared';
 import Select from '../common/Select';
 import IconButton from '../common/IconButton';
 
@@ -208,7 +208,7 @@ export default function ProjectDetail({ id }) {
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span className={kindBadge}>{project.kind}</span>
             <span className={closed ? closedBadge : kindBadge}>{project.status}</span>
-            {project.excludeFromLedger && <span className={kindBadge} title="Its entries do not count in fund balances, Ledger totals or reports">excluded from ledger</span>}
+            {project.excludeFromLedger && <span className={excludedBadge} title="Its entries do not count in fund balances, Ledger totals or reports">excluded from ledger</span>}
             <FundChip fund={fund} fundId={project.fundId} name={project.fundName} />
             <span>{dateRange(project)}</span>
           </div>

@@ -1,7 +1,7 @@
 import React from 'react';
 import Amount from '../common/Amount';
 import FundDot from '../common/FundDot';
-import { kindBadge, closedBadge, dateRange, BudgetBar } from './shared';
+import { kindBadge, closedBadge, excludedBadge, dateRange, BudgetBar } from './shared';
 import { StampFooter } from '../common/Stamp';
 import { Toggle } from '../settings/ui';
 
@@ -27,6 +27,7 @@ export default function ProjectCard({ project: p, fund, base, currency, foreign,
         <FundDot color={fund?.color} />
         <span className="truncate">{p.fundName}{fund?.kind === 'memo' ? ' (memo)' : ''}</span>
         <span className={kindBadge}>{p.kind}</span>
+        {p.excludeFromLedger && <span className={excludedBadge} title="Its entries do not count in fund balances, Ledger totals or reports">excluded</span>}
       </p>
       <p className="text-xs text-muted-foreground">{dateRange(p)} &middot; {t.count} {t.count === 1 ? 'entry' : 'entries'}</p>
       <dl className="mt-3 space-y-1 text-sm">

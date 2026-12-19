@@ -1,6 +1,8 @@
 export const KINDS = ['trip', 'medical', 'event', 'other'];
 
 export const kindBadge = 'rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground';
+// Outlined accent pill: the project's entries are left out of the ledger (balances, totals, reports).
+export const excludedBadge = 'rounded border border-accent bg-accent/10 px-1.5 py-0.5 text-xs font-medium text-accent';
 // Solid dark pill so a closed project is obvious at a glance.
 export const closedBadge = 'rounded bg-foreground px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-background';
 

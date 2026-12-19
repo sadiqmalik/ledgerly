@@ -125,9 +125,11 @@ export function OpenProjects() {
             <li key={p.id}>
               <a href={`#/projects/${p.id}`} className="flex items-center gap-3 py-2 no-underline text-foreground hover:bg-muted/60">
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
-                <span className="text-right text-xs text-muted-foreground tabular-nums">
-                  <span className="block">Spent <span className="text-foreground"><Amount minor={p.totals?.spent ?? 0} currency={book.baseCurrency} /></span></span>
-                  <span className="block">Pending <span className="text-foreground"><Amount minor={p.totals?.pending ?? 0} currency={book.baseCurrency} /></span></span>
+                <span className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-0.5 text-right text-xs text-muted-foreground tabular-nums">
+                  <span>Out <span className="text-foreground"><Amount minor={p.totals?.out ?? 0} currency={book.baseCurrency} /></span></span>
+                  <span>In <span className="text-foreground"><Amount minor={p.totals?.in ?? 0} currency={book.baseCurrency} /></span></span>
+                  <span>Spent <span className="text-foreground"><Amount minor={p.totals?.spent ?? 0} currency={book.baseCurrency} /></span></span>
+                  <span>Pending <span className="text-foreground"><Amount minor={p.totals?.pending ?? 0} currency={book.baseCurrency} /></span></span>
                 </span>
               </a>
             </li>

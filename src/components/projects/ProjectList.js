@@ -38,7 +38,11 @@ const SORTS = { newest: 'Newest', spent: 'Net spent (high to low)', name: 'Name'
 const sumOf = ps => ps.reduce((a, p) => ({
   count: a.count + 1, spent: a.spent + p.totals.spent, out: a.out + (p.totals.out || 0), in: a.in + (p.totals.in || 0), paid: a.paid + p.totals.paid,
   pending: a.pending + p.totals.pending, excluded: a.excluded + p.totals.excluded, entries: a.entries + p.totals.count,
-}), { count: 0, spent: 0, out: 0, in: 0, paid: 0, pending: 0, excluded: 0, entries: 0 });
+  // A project left out of the ledger counts completely as excluded; otherwise only its excluded entries do.
+  exOut: a.exOut + (p.excludeFromLedger ? (p.totals.out || 0) + (p.totals.exOut || 0) : (p.totals.exOut || 0)),
+  exIn: a.exIn + (p.excludeFromLedger ? (p.totals.in || 0) + (p.totals.exIn || 0) : (p.totals.exIn || 0)),
+  exProjects: a.exProjects + (p.excludeFromLedger ? 1 : 0),
+}), { count: 0, spent: 0, out: 0, in: 0, paid: 0, pending: 0, excluded: 0, entries: 0, exOut: 0, exIn: 0, exProjects: 0 });
 
 export default function ProjectList() {
   const { book, canEdit, funds, version } = useLedger();
@@ -118,7 +122,14 @@ export default function ProjectList() {
       <Row label="Net spent" strong><Amount minor={tot.spent} currency={book.baseCurrency} /></Row>
       <Row label="Paid"><Amount minor={tot.paid} currency={book.baseCurrency} /></Row>
       <Row label="Pending"><Amount minor={tot.pending} currency={book.baseCurrency} /></Row>
-      <Row label="Excluded" muted><Amount minor={tot.excluded} currency={book.baseCurrency} /></Row>
+      {(tot.exOut > 0 || tot.exIn > 0) && (
+        <div className="mt-2 border-t border-border pt-2">
+          <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Excluded from the ledger</div>
+          {tot.exProjects > 0 && <p className="mb-1 text-xs text-muted-foreground">{tot.exProjects} {tot.exProjects === 1 ? 'project is' : 'projects are'} left out completely; the others count only their excluded entries.</p>}
+          {tot.exOut > 0 && <Row label="Out (debit)" muted><Amount minor={tot.exOut} currency={book.baseCurrency} /></Row>}
+          {tot.exIn > 0 && <Row label="In (credit)" muted><Amount minor={tot.exIn} currency={book.baseCurrency} /></Row>}
+        </div>
+      )}
       {useSel && (
         <div className="mt-2 flex gap-2">
           <button type="button" className={btnSecondary} aria-pressed={compare} onClick={() => setCompare(c => !c)}>Compare</button>
