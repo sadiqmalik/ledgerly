@@ -69,20 +69,26 @@ const hasAnyResource = (account, keys) => {
 // Which resources open a book API call: any one of the returned keys is enough. An empty list means no
 // resource can (unknown paths fail closed). null means no resource gate (book-level guards still apply).
 // rest is the path after /api/books/:b, e.g. '/entries/abc'.
-const requiredResources = (method, rest, query = {}) => {
+const requiredResources = (method, rest, query = {}, body = null) => {
   const read = method === 'GET' || method === 'HEAD';
   const parts = rest.split('/').filter(Boolean);
   const [head, second] = parts;
   if (!head) return method === 'PUT' ? ['settings'] : null;
   switch (head) {
     case 'summary': return read ? ['dashboard'] : [];
-    case 'entries': return read ? ['ledger', ...(query.project ? ['projects'] : [])] : ['ledger', 'projects'];
+    // The Memo page reads and writes the entries of memo funds only: the route handlers check that every fund involved is a memo fund.
+    case 'entries':
+      if (read) return ['ledger', ...(query.project ? ['projects'] : []), ...(query.fund ? ['memo'] : [])];
+      return parts.length <= 2 && !['bulk'].includes(second) ? ['ledger', 'projects', 'memo'] : ['ledger', 'projects'];
     case 'transfers': return ['ledger'];
-    case 'funds': case 'holders': case 'categories': return read ? [...LOOKUP_READERS] : ['settings'];
+    case 'funds': case 'holders': case 'categories':
+      if (read) return [...LOOKUP_READERS];
+      // The Memo page may add a memo fund (the book role must still be Admin); every other fund change stays in Settings.
+      return head === 'funds' && method === 'POST' && parts.length === 1 && body && body.kind === 'memo' ? ['settings', 'memo'] : ['settings'];
     case 'parties': return read ? [...PARTY_READERS] : ['settings'];
     case 'project-names': return read ? [...PROJECT_NAME_READERS] : [];
     case 'projects': return ['projects'];
-    case 'years': return parts.length === 1 && read ? ['ledger', 'projects', 'settings'] : ['settings'];
+    case 'years': return parts.length === 1 && read ? ['ledger', 'projects', 'memo', 'settings'] : ['settings'];
     case 'reports':
       if (second === 'profit') return ['dashboard', 'reports'];
       // The Memo page reads only the memo funds' totals from the Spending by report.

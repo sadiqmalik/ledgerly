@@ -21,10 +21,10 @@ export const routeResource = route => {
   const [head, id, ...more] = String(route || '/').split('?')[0].replace(/^\//, '').split('/');
   if (!head && id === undefined) return 'dashboard';
   if (head === 'loans') return more.length === 0 && id !== '' ? 'loans' : null;
+  if (head === 'memo') return more.length === 0 && id !== '' ? 'memo' : null; // /memo and /memo/<fund>
   if (head === 'projects') return more.length === 0 && id !== '' ? 'projects' : null;
   if (head === 'diary') return more.length <= 1 && id !== '' ? 'diary' : null; // /diary, /diary/<notebook>, /diary/<notebook>/<category>
   if (id !== undefined) return null;
-  if (head === 'memo') return id === undefined ? 'memo' : null;
   return ['ledger', 'reports', 'items', 'documents', 'settings'].includes(head) ? head : null;
 };
 export const isAdminRoute = route => String(route || '').split('?')[0] === '/admin';
@@ -52,7 +52,7 @@ export const canReadLookups = account => hasAnyResource(account, LOOKUP_READERS)
 export const canReadParties = account => hasAnyResource(account, PARTY_READERS);
 export const canReadProjectNames = account => hasAnyResource(account, PROJECT_NAME_READERS);
 // Closed years: used by the ledger, the project entry form and Settings.
-export const canReadYears = account => hasAnyResource(account, ['ledger', 'projects', 'settings']);
+export const canReadYears = account => hasAnyResource(account, ['ledger', 'projects', 'memo', 'settings']);
 
 // Order of the pages a person lands on when their current route is not allowed.
 const LANDING = [['dashboard', '/'], ['ledger', '/ledger'], ['memo', '/memo'], ['reports', '/reports'], ['items', '/items'],

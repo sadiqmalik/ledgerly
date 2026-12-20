@@ -20,11 +20,12 @@ const MATRIX = [
   ['get', '/categories', LOOKUP],
   ['get', '/parties', [...LOOKUP, 'documents']],
   ['post', '/funds', ['settings']],
+  ['post', '/funds', ['settings', 'memo'], { name: 'Tracked', kind: 'memo' }],
   ['post', '/parties', ['settings']],
   ['get', '/project-names', ['dashboard', 'ledger', 'reports', 'projects', 'documents', 'diary']],
   ['get', '/projects', ['projects']],
   ['post', '/projects', ['projects']],
-  ['get', '/years', ['ledger', 'projects', 'settings']],
+  ['get', '/years', ['ledger', 'projects', 'memo', 'settings']],
   ['post', '/years/2020/close', ['settings']],
   ['get', '/reports/yearly', ['reports']],
   ['get', '/reports/pivot', ['reports']],
@@ -69,9 +70,9 @@ describe('page resources', () => {
     assert.equal(signed.status, 200);
     return { created: res.body.accessCode, api: withCookie(ctx.app, signed.headers['set-cookie'][0].split(';')[0]), signed: signed.body.account };
   };
-  const call = (api, [method, path]) => {
+  const call = (api, [method, path, , body]) => {
     const req = api[method](`${base}${path}`);
-    return ['post', 'put'].includes(method) ? req.send({}) : req;
+    return ['post', 'put'].includes(method) ? req.send(body || {}) : req;
   };
 
   const assertMatrix = async (api, have) => {
@@ -87,10 +88,34 @@ describe('page resources', () => {
     for (const key of R.RESOURCES) await assertMatrix(await userWith([key], `${key}@example.com`), [key]);
   });
 
+  it('the Memo page alone reads and writes entries of memo funds only', async () => {
+    const mk = async (name, kind) => (await ctx.api.post(`${base}/funds`).send({ name, kind })).body;
+    const memo = await mk('Tracked', 'memo');
+    const general = await mk('Cash', 'general');
+    const api = await userWith(['memo'], 'memoonly@example.com');
+    const entry = (fundId, extra = {}) => ({ date: '2026-01-05', fundId, direction: 'dr', amount: 1000, ...extra });
+    assert.equal((await api.get(`${base}/entries`)).status, 403);
+    assert.equal((await api.get(`${base}/entries?fund=${general.id}`)).status, 403);
+    assert.equal((await api.get(`${base}/entries?fund=${memo.id}`)).status, 200);
+    assert.equal((await api.get(`${base}/entries?fund=${memo.id},${general.id}`)).status, 403);
+    assert.equal((await api.post(`${base}/entries`).send(entry(general.id))).status, 403);
+    const made = await api.post(`${base}/entries`).send(entry(memo.id));
+    assert.equal(made.status, 201);
+    const id = made.body.id;
+    assert.equal((await api.put(`${base}/entries/${id}`).send({ amount: 2000 })).status, 200);
+    assert.equal((await api.put(`${base}/entries/${id}`).send({ fundId: general.id })).status, 403);
+    assert.equal((await api.post(`${base}/entries/bulk`).send({ ids: [id], delete: true })).status, 403);
+    assert.equal((await api.delete(`${base}/entries/${id}`)).status, 200);
+    // A ledger entry in a normal fund stays out of reach, for change and delete.
+    const other = (await ctx.api.post(`${base}/entries`).send(entry(general.id))).body.id;
+    assert.equal((await api.put(`${base}/entries/${other}`).send({ amount: 5 })).status, 403);
+    assert.equal((await api.delete(`${base}/entries/${other}`)).status, 403);
+  });
+
   // Strict policy audit: pages are per ledger, and a ledger the account has no role in is closed completely.
-  const callAt = (api, bookId, [method, path]) => {
+  const callAt = (api, bookId, [method, path, , body]) => {
     const req = api[method](`/api/books/${bookId}${path}`);
-    return ['post', 'put'].includes(method) ? req.send({}) : req;
+    return ['post', 'put'].includes(method) ? req.send(body || {}) : req;
   };
   const assertMatrixAt = async (api, bookId, have) => {
     for (const row of MATRIX) {

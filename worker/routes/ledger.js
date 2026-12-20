@@ -126,22 +126,34 @@ const registerLedgerRoutes = (app, { repo }) => {
   app.get(`${base}/entries`, async c => {
     const f = parse(listQuery, c.req.query());
     // Without the Ledger page, only an explicit list of real project ids may be read.
-    if (!hasResource(forBook(c.get('account'), c.req.param('b')), 'ledger') && (!f.project || f.project.length === 0 || f.project.includes('none'))) {
-      throw new ForbiddenError('This account cannot use that page');
+    if (!hasResource(forBook(c.get('account'), c.req.param('b')), 'ledger')) {
+      const projectsOk = f.project && f.project.length > 0 && !f.project.includes('none');
+      if (!projectsOk && !(await onlyMemoFunds(c, f.fund))) throw new ForbiddenError('This account cannot use that page');
     }
     return c.json(await L.listEntries(c.req.param('b'), f));
   });
 
+  // Without the Ledger page, the Memo page may read and change entries of memo funds only (never linked transfer legs).
+  const onlyMemoFunds = async (c, fundIds, linked = false) => {
+    if (linked || !fundIds || fundIds.length === 0 || !hasResource(forBook(c.get('account'), c.req.param('b')), 'memo')) return false;
+    for (const id of fundIds) {
+      const fund = await L.inBook('funds', c.req.param('b'), id);
+      if (!fund || fund.kind !== 'memo') return false;
+    }
+    return true;
+  };
   // Without the Ledger page, the Projects page may only change entries that belong to a project.
   // Linked transfer legs are never touched without it: the other leg may be outside any project.
   const projectOnly = (c, projectId, linked = false) => {
-    if (!hasResource(forBook(c.get('account'), c.req.param('b')), 'ledger') && (!projectId || linked)) throw new ForbiddenError('This account cannot use that page');
+    const pages = forBook(c.get('account'), c.req.param('b'));
+    if (!hasResource(pages, 'ledger') && (!hasResource(pages, 'projects') || !projectId || linked)) throw new ForbiddenError('This account cannot use that page');
   };
 
   app.post(`${base}/entries`, async c => {
     need(c, 'editor');
     const b = c.req.param('b');
-    projectOnly(c, (c.get('body') || {}).projectId);
+    const raw = c.get('body') || {};
+    if (raw.projectId || !(await onlyMemoFunds(c, raw.fundId ? [raw.fundId] : []))) projectOnly(c, raw.projectId);
     const body = parse(createSchema, c.get('body'));
     const pricing = entryPricing(body);
     const fund = await L.inBook('funds', b, body.fundId);
@@ -228,8 +240,11 @@ const registerLedgerRoutes = (app, { repo }) => {
     const body = parse(updateSchema, c.get('body'));
     const old = await L.getEntryRaw(b, c.req.param('id'));
     if (!old) throw notFound('Entry');
-    projectOnly(c, old.project_id, Boolean(old.link_id));
-    if (body.projectId === null) projectOnly(c, null);
+    const memoEdit = !old.project_id && !body.projectId && await onlyMemoFunds(c, [old.fund_id, ...(body.fundId ? [body.fundId] : [])], Boolean(old.link_id));
+    if (!memoEdit) {
+      projectOnly(c, old.project_id, Boolean(old.link_id));
+      if (body.projectId === null) projectOnly(c, null);
+    }
     await assertProjectsOpen(b, old.project_id);
     await assertOpen(repo, b, old.date, body.date);
     const now = nowIso();
@@ -309,7 +324,7 @@ const registerLedgerRoutes = (app, { repo }) => {
     const b = c.req.param('b');
     const old = await L.getEntryRaw(b, c.req.param('id'));
     if (!old) throw notFound('Entry');
-    projectOnly(c, old.project_id, Boolean(old.link_id));
+    if (old.project_id || !(await onlyMemoFunds(c, [old.fund_id], Boolean(old.link_id)))) projectOnly(c, old.project_id, Boolean(old.link_id));
     await assertProjectsOpen(b, old.project_id);
     await assertOpen(repo, b, old.date);
     const other = old.link_id ? await L.linkedLeg(b, old.link_id, old.id) : null;

@@ -47,8 +47,8 @@ export default function Memo() {
       ) : (
         <div className="grid items-stretch gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]">
           {memo.map(f => (
-            <a key={f.id} {...(canOpenEntries ? { href: `#/ledger?fund=${f.id}&year=all` } : {})}
-              className={`flex flex-col rounded-xl border border-border bg-card p-4 text-foreground no-underline ${canOpenEntries ? 'hover:bg-muted/40' : ''}`}>
+            <a key={f.id} href={canOpenEntries ? `#/ledger?fund=${f.id}&year=all` : `#/memo/${f.id}`}
+              className="flex flex-col rounded-xl border border-border bg-card p-4 text-foreground no-underline hover:bg-muted/40">
               <h2 className="flex min-w-0 items-center gap-1.5 truncate text-lg font-semibold" title={f.name}><FundDot color={f.color} /><span className="truncate">{f.name}</span></h2>
               <dl className="mt-3 space-y-1 text-sm">
                 <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Out (debit)</dt><dd><Amount currency={f.currency} minor={totals.dr[f.id] || 0} /></dd></div>

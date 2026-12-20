@@ -23,7 +23,8 @@ export function LedgerProvider({ book, children }) {
   const role = book.role || roleFor(account, book.id);
   const canEdit = role === 'editor' || role === 'admin';
   const canLedger = hasResource(pages, 'ledger');
-  const canQuickAdd = canEdit && canLedger;
+  const memoOnly = !canLedger && hasResource(pages, 'memo'); // Memo page without the Ledger page: memo funds only
+  const canQuickAdd = canEdit && (canLedger || memoOnly);
   const lookups = canReadLookups(pages);
   const partyLookup = canReadParties(pages);
   const yearsAllowed = canReadYears(pages);
@@ -83,10 +84,10 @@ export function LedgerProvider({ book, children }) {
   }, [canQuickAdd]);
 
   const value = useMemo(() => ({
-    book, role, canEdit, canQuickAdd, can: key => hasResource(pages, key), funds, categories, parties, version, quickAdd, profitOpen, openProfit, closeProfit,
+    book, role, canEdit, canQuickAdd, memoOnly, can: key => hasResource(pages, key), funds, categories, parties, version, quickAdd, profitOpen, openProfit, closeProfit,
     notifyChanged, openQuickAdd, closeQuickAdd, closedYears, isClosedDate, refreshYears, timeZone, refreshTimeZone,
     fundById: id => funds.find(f => f.id === id)
-  }), [book, account, role, canEdit, canQuickAdd, funds, categories, parties, version, quickAdd, profitOpen, openProfit, closeProfit, notifyChanged, openQuickAdd, closeQuickAdd, closedYears, isClosedDate, refreshYears, timeZone, refreshTimeZone]);
+  }), [book, account, role, canEdit, canQuickAdd, memoOnly, funds, categories, parties, version, quickAdd, profitOpen, openProfit, closeProfit, notifyChanged, openQuickAdd, closeQuickAdd, closedYears, isClosedDate, refreshYears, timeZone, refreshTimeZone]);
 
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;
 }

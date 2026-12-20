@@ -115,7 +115,7 @@ const createApi = ({ repo, auth, allowedOrigin = 'https://app.ledgerly.test', en
   app.use('/api/books/:b/*', async (c, next) => {
     const account = c.get('account');
     const rest = c.req.path.slice(`/api/books/${c.req.param('b')}`.length);
-    const needed = requiredResources(c.req.method, rest, c.req.query());
+    const needed = requiredResources(c.req.method, rest, c.req.query(), c.get('body'));
     if (needed && !hasAnyResource(forBook(account, c.req.param('b')), needed)) throw new ForbiddenError('This account cannot use that page');
     return next();
   });

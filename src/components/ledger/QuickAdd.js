@@ -1,6 +1,6 @@
 import { CommentBox } from '../common/RichText';
 import IconButton from '../common/IconButton';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Modal from '../common/Modal';
 import PartyInput from '../common/PartyInput';
 import dataAPI from '../../services/dataAPI';
@@ -31,7 +31,8 @@ const byName = (list, name) => list.find(c => c.name.toLowerCase() === (name || 
 
 export default function QuickAdd({ preset: initialPreset, copyOf = null, onClose }) {
   const { label: curLabel } = useCurrencies();
-  const { book, funds, categories, parties, notifyChanged, isClosedDate } = useLedger();
+  const { book, funds: allFunds, memoOnly, categories, parties, notifyChanged, isClosedDate } = useLedger();
+  const funds = useMemo(() => (memoOnly ? allFunds.filter(f => f.kind === 'memo') : allFunds), [allFunds, memoOnly]);
   const lastFundKey = `ledger.lastFund.${book.id}`;
   const copyQP = copyOf ? quantityPriceFromEntry(copyOf) : null;
   const copyPreset = copyOf ? (['Profit', 'Gift', 'Remittance'].find(n => n.toLowerCase() === (copyOf.categoryName || '').toLowerCase()) || 'Other') : null;

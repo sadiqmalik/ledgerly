@@ -6,6 +6,7 @@ import Dashboard from './components/Dashboard';
 import Settings from './components/settings';
 import Projects from './components/projects';
 import Memo from './components/memo';
+import MemoFund from './components/memo/MemoFund';
 import Reports from './components/reports';
 import Documents from './components/documents';
 import Diary from './components/diary';
@@ -48,6 +49,7 @@ function Screens() {
       {route === '/ledger' ? <LedgerScreen />
         : route.startsWith('/projects') ? <Projects />
         : route === '/memo' ? <Memo />
+        : route.startsWith('/memo/') ? <MemoFund fundId={route.slice('/memo/'.length).split('?')[0]} />
         : route === '/reports' ? <Reports />
         : route === '/documents' ? <Documents />
         : route.startsWith('/diary') ? <Diary key={book?.id} />
