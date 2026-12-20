@@ -13,6 +13,7 @@ export default function Yearly() {
     <div className="space-y-5">
     <Status state={state}>
       {({ years }) => {
+        if (!years.length) return <Card><p className="text-sm text-muted-foreground">No entries in this ledger yet, so there is nothing to report.</p></Card>;
         const desc = [...years].sort((a, b) => b.year - a.year);
         const asc = [...desc].reverse();
         const data = asc.map(y => ({ label: String(y.year), values: { closing: y.total.closing } }));
