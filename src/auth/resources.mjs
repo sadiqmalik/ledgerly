@@ -1,16 +1,16 @@
 // Page permissions in the UI. Mirrors server/auth/resources.js (test/auth/resources.test.js checks the lists
 // match). The server is what enforces them; this only hides pages and avoids requests it would refuse.
-export const RESOURCES = ['dashboard', 'ledger', 'reports', 'items', 'projects', 'documents', 'diary', 'settings', 'loans'];
+export const RESOURCES = ['dashboard', 'ledger', 'memo', 'reports', 'items', 'projects', 'documents', 'diary', 'settings', 'loans'];
 export const OPT_IN_RESOURCES = ['diary'];
 export const DEFAULT_ALL_RESOURCES = RESOURCES.filter(key => !OPT_IN_RESOURCES.includes(key));
 // Access codes are view-only, so they never get the Settings page.
 export const CODE_RESOURCES = RESOURCES.filter(key => key !== 'settings');
-export const DEFAULT_CODE_RESOURCES = ['dashboard', 'ledger', 'reports', 'items'];
+export const DEFAULT_CODE_RESOURCES = ['dashboard', 'ledger', 'memo', 'reports', 'items'];
 export const RESOURCE_LABELS = {
-  dashboard: 'Dashboard', ledger: 'Ledger', reports: 'Reports', items: 'Item Vault',
+  dashboard: 'Dashboard', ledger: 'Ledger', memo: 'Memo', reports: 'Reports', items: 'Item Vault',
   projects: 'Projects', documents: 'Documents', diary: 'Notebook', settings: 'Settings', loans: 'Loans'
 };
-export const LOOKUP_READERS = ['dashboard', 'ledger', 'reports', 'projects', 'settings'];
+export const LOOKUP_READERS = ['dashboard', 'ledger', 'memo', 'reports', 'projects', 'settings'];
 export const PARTY_READERS = [...LOOKUP_READERS, 'documents'];
 export const PROJECT_NAME_READERS = ['dashboard', 'ledger', 'reports', 'projects', 'documents', 'diary'];
 
@@ -24,7 +24,7 @@ export const routeResource = route => {
   if (head === 'projects') return more.length === 0 && id !== '' ? 'projects' : null;
   if (head === 'diary') return more.length <= 1 && id !== '' ? 'diary' : null; // /diary, /diary/<notebook>, /diary/<notebook>/<category>
   if (id !== undefined) return null;
-  if (head === 'memo') return id === undefined ? 'ledger' : null; // the memo funds page is part of the Ledger permission
+  if (head === 'memo') return id === undefined ? 'memo' : null;
   return ['ledger', 'reports', 'items', 'documents', 'settings'].includes(head) ? head : null;
 };
 export const isAdminRoute = route => String(route || '').split('?')[0] === '/admin';
@@ -55,7 +55,7 @@ export const canReadProjectNames = account => hasAnyResource(account, PROJECT_NA
 export const canReadYears = account => hasAnyResource(account, ['ledger', 'projects', 'settings']);
 
 // Order of the pages a person lands on when their current route is not allowed.
-const LANDING = [['dashboard', '/'], ['ledger', '/ledger'], ['reports', '/reports'], ['items', '/items'],
+const LANDING = [['dashboard', '/'], ['ledger', '/ledger'], ['memo', '/memo'], ['reports', '/reports'], ['items', '/items'],
   ['projects', '/projects'], ['documents', '/documents'], ['diary', '/diary'], ['settings', '/settings'], ['loans', '/loans']];
 
 // Decides what to show for a hash route (path without '#'): { allowed, redirect, none }.

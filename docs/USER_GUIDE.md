@@ -678,7 +678,7 @@ Access for a normal admin is set in three places:
 
 - **Ledgers**: a viewer, editor or admin role in each ledger they may use (a ledger they have no role in stays closed to them).
 - **Loans**: a viewer, editor or admin role on each loan they may use.
-- **Pages**: the pages they may open (Dashboard, Ledger, Reports, Item Vault, Projects, Documents, Notebook, Settings, Loans). Everything except the **Notebook** is on by default for a regular admin; switch the Notebook on for the ones who should have one. They then see the notebooks linked to ledgers they have a role in (a Viewer reads, an Editor or Admin changes).
+- **Pages**: the pages they may open (Dashboard, Ledger, Memo, Reports, Item Vault, Projects, Documents, Notebook, Settings, Loans). Everything except the **Notebook** is on by default for a regular admin; switch the Notebook on for the ones who should have one. They then see the notebooks linked to ledgers they have a role in (a Viewer reads, an Editor or Admin changes).
 
 A super administrator sets these on the **Admins** page. **Add admin** opens a dialog with a **Super admin** switch (on: nothing else to choose; off: pick ledgers, loans and pages). Each admin card shows its type and has:
 

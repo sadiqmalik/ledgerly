@@ -3,6 +3,7 @@ import IconButton from '../common/IconButton';
 import { api } from '../../services/dataAPI';
 import { useLedger } from '../../hooks/LedgerContext';
 import { useAuth } from '../../auth/AuthContext';
+import { hasResource, forBook } from '../../auth/resources.mjs';
 import { errorMessage } from '../common/format';
 import Amount from '../common/Amount';
 import FundDot from '../common/FundDot';
@@ -18,6 +19,7 @@ export default function Memo() {
   const { book, funds, version, notifyChanged, role } = useLedger();
   const { account } = useAuth();
   const isAdmin = role === 'admin' || !!account?.isSuperAdmin;
+  const canOpenEntries = hasResource(forBook(account, book.id), 'ledger'); // the entries list is on the Ledger page
   const memo = useMemo(() => funds.filter(f => f.kind === 'memo' && !f.archived), [funds]);
   const [totals, setTotals] = useState({ dr: {}, cr: {} });
   const [adding, setAdding] = useState(false);
@@ -45,8 +47,8 @@ export default function Memo() {
       ) : (
         <div className="grid items-stretch gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]">
           {memo.map(f => (
-            <a key={f.id} href={`#/ledger?fund=${f.id}&year=all`}
-              className="flex flex-col rounded-xl border border-border bg-card p-4 text-foreground no-underline hover:bg-muted/40">
+            <a key={f.id} {...(canOpenEntries ? { href: `#/ledger?fund=${f.id}&year=all` } : {})}
+              className={`flex flex-col rounded-xl border border-border bg-card p-4 text-foreground no-underline ${canOpenEntries ? 'hover:bg-muted/40' : ''}`}>
               <h2 className="flex min-w-0 items-center gap-1.5 truncate text-lg font-semibold" title={f.name}><FundDot color={f.color} /><span className="truncate">{f.name}</span></h2>
               <dl className="mt-3 space-y-1 text-sm">
                 <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Out (debit)</dt><dd><Amount currency={f.currency} minor={totals.dr[f.id] || 0} /></dd></div>

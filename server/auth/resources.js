@@ -2,17 +2,17 @@
 // independent of book roles: a request needs the book role AND the resource. Super administrators always have
 // every resource, so they cannot be locked out. src/auth/resources.mjs mirrors the lists below for the UI
 // (test/auth/resources.test.js keeps them in step).
-const RESOURCES = Object.freeze(['dashboard', 'ledger', 'reports', 'items', 'projects', 'documents', 'diary', 'settings', 'loans']);
+const RESOURCES = Object.freeze(['dashboard', 'ledger', 'memo', 'reports', 'items', 'projects', 'documents', 'diary', 'settings', 'loans']);
 // Opt-in pages are never part of "every page" for a regular account: a super administrator has to switch them on for
 // each admin (the Notebook is private to its owner, so nobody gets it by default).
 const OPT_IN_RESOURCES = Object.freeze(['diary']);
 const DEFAULT_ALL_RESOURCES = Object.freeze(RESOURCES.filter(key => !OPT_IN_RESOURCES.includes(key)));
 // What a new access code gets when it is created without an explicit list.
-const DEFAULT_CODE_RESOURCES = Object.freeze(['dashboard', 'ledger', 'reports', 'items']);
+const DEFAULT_CODE_RESOURCES = Object.freeze(['dashboard', 'ledger', 'memo', 'reports', 'items']);
 
 // Master data (funds, holders, categories, parties) is shared lookup data: it is readable by every page that
 // shows money or names (parties also by Documents). Writing it is Settings-only.
-const LOOKUP_READERS = Object.freeze(['dashboard', 'ledger', 'reports', 'projects', 'settings']);
+const LOOKUP_READERS = Object.freeze(['dashboard', 'ledger', 'memo', 'reports', 'projects', 'settings']);
 const PARTY_READERS = Object.freeze([...LOOKUP_READERS, 'documents']);
 // Project id/name/kind only (no financial summaries), so entries, documents and reports can label projects.
 const PROJECT_NAME_READERS = Object.freeze(['dashboard', 'ledger', 'reports', 'projects', 'documents', 'diary']);
@@ -83,7 +83,10 @@ const requiredResources = (method, rest, query = {}) => {
     case 'project-names': return read ? [...PROJECT_NAME_READERS] : [];
     case 'projects': return ['projects'];
     case 'years': return parts.length === 1 && read ? ['ledger', 'projects', 'settings'] : ['settings'];
-    case 'reports': return second === 'profit' ? ['dashboard', 'reports'] : ['reports'];
+    case 'reports':
+      if (second === 'profit') return ['dashboard', 'reports'];
+      // The Memo page reads only the memo funds' totals from the Spending by report.
+      return second === 'pivot' && read && query.memo === 'only' ? ['reports', 'memo'] : ['reports'];
     case 'documents': return ['documents'];
     // The Notebook lives under /api/diary (not under a book): worker/routes/diary.js checks the page and the ledger itself.
     case 'items': case 'item-locations': return ['items'];

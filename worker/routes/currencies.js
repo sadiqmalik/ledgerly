@@ -51,7 +51,8 @@ const registerCurrencyRoutes = (app, { repo }) => {
     const usage = await R.usage(row.code);
     if (usage.total > 0) {
       const parts = ['books', 'funds', 'accounts', 'loans', 'entries'].filter(k => usage[k] > 0).map(k => `${usage[k]} ${k}`);
-      throw new AppError(`Cannot delete ${row.code}: it is used by ${parts.join(', ')}`, 409, { usage });
+      const where = usage.ledgers?.length ? ` (in ledger ${usage.ledgers.join(', ')})` : '';
+      throw new AppError(`Cannot delete ${row.code}: currencies are shared by all ledgers and it is used by ${parts.join(', ')}${where}. Switch it off instead to stop new use.`, 409, { usage });
     }
     await R.remove(row.code);
     await audit(c, 'delete-currency', row.code);

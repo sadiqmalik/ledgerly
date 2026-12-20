@@ -9,7 +9,7 @@ const base = `/api/books/${BOOK}`;
 const PASSWORD = 'resource account passphrase';
 
 // [method, path, resources that may use it]. Independent of the policy code so a change must be deliberate.
-const LOOKUP = ['dashboard', 'ledger', 'reports', 'projects', 'settings'];
+const LOOKUP = ['dashboard', 'ledger', 'memo', 'reports', 'projects', 'settings'];
 const MATRIX = [
   ['get', '/summary', ['dashboard']],
   ['get', '/entries', ['ledger']],
@@ -28,6 +28,7 @@ const MATRIX = [
   ['post', '/years/2020/close', ['settings']],
   ['get', '/reports/yearly', ['reports']],
   ['get', '/reports/pivot', ['reports']],
+  ['get', '/reports/pivot?memo=only', ['reports', 'memo']],
   ['get', '/reports/profit', ['dashboard', 'reports']],
   ['get', '/documents', ['documents']],
   ['get', '/documents/types', ['documents']],
@@ -257,10 +258,10 @@ describe('page resources', () => {
     void c;
   });
 
-  it('a default access code reaches only dashboard, ledger, reports and items', async () => {
+  it('a default access code reaches only dashboard, ledger, memo, reports and items', async () => {
     const { api, signed, created } = await codeWith();
     assert.deepEqual(signed.resources, R.DEFAULT_CODE_RESOURCES);
-    assert.deepEqual(created.resources, ['dashboard', 'ledger', 'reports', 'items']);
+    assert.deepEqual(created.resources, ['dashboard', 'ledger', 'memo', 'reports', 'items']);
     await assertMatrix(api, R.DEFAULT_CODE_RESOURCES);
     assert.equal((await api.get(`${base}/summary`)).status, 200);
     assert.equal((await api.get(`${base}/items`)).status, 200);

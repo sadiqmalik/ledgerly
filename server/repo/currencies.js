@@ -48,7 +48,13 @@ const createCurrenciesRepo = db => {
         loans: await n('SELECT COUNT(*) AS n FROM loan_registers WHERE currency = ?', code),
         entries: await n('SELECT COUNT(*) AS n FROM entries WHERE currency = ? OR fx_currency = ?', code, code)
       };
-      return { ...u, total: u.books + u.funds + u.accounts + u.loans + u.entries };
+      // Currencies are shared by every ledger, so say which ledgers still use the code.
+      const rows = (await run(`SELECT DISTINCT b.name AS name FROM books b WHERE b.id IN (
+          SELECT id FROM books WHERE base_currency = ?1
+          UNION SELECT book_id FROM funds WHERE currency = ?1
+          UNION SELECT book_id FROM holders WHERE currency = ?1
+          UNION SELECT book_id FROM entries WHERE currency = ?1 OR fx_currency = ?1) ORDER BY b.name`, code).all()).results || [];
+      return { ...u, ledgers: rows.map(r => r.name), total: u.books + u.funds + u.accounts + u.loans + u.entries };
     }
   };
 };
