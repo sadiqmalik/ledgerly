@@ -74,3 +74,13 @@ export const firstAllowed = account => {
   const hit = LANDING.find(([key]) => hasResource(account, key));
   return hit ? hit[1] : null;
 };
+
+// Who may open the Loans page: a super administrator, or someone with the Loans page (globally or in any ledger) who either holds a
+// loan role or is an Editor/Admin of a ledger (so they can create the first loan). Access codes never create loans but may read theirs.
+export const canUseLoans = account => {
+  if (!account) return false;
+  if (account.isSuperAdmin) return true;
+  const page = hasResource(account, 'loans') || (account.memberships || []).some(m => hasResource(forBook(account, m.bookId), 'loans'));
+  const role = (account.loanMemberships || []).length > 0 || (account.memberships || []).some(m => m.role === 'editor' || m.role === 'admin');
+  return page && role;
+};

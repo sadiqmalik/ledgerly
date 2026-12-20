@@ -8,7 +8,7 @@ import { useAuth } from '../auth/AuthContext';
 import { api } from '../services/dataAPI';
 import { readLocal, writeLocal } from '../components/common/format';
 import { setTheme } from '../theme';
-import { hasResource, routeResource, forBook } from '../auth/resources.mjs';
+import { hasResource, routeResource, forBook, canUseLoans } from '../auth/resources.mjs';
 import CurrencyLabel from '../components/common/CurrencyLabel';
 import Select from '../components/common/Select';
 import useLoanRegisters from '../components/loans/useLoanRegisters';
@@ -445,7 +445,7 @@ function AppShell({ books, book, onSelectBook, children }) {
 
   const pages = forBook(account, book?.id); // this ledger's own pages, when it has a list of its own
   const allowedGroups = NAV_GROUPS
-    .map(group => ({ ...group, items: group.items.filter(item => (item.superOnly ? isSuper : hasResource(pages, routeResource(item.path)) && (item.path !== '/loans' || isSuper || (account?.loanMemberships || []).length > 0 || (account?.memberships || []).some(m => m.role === 'editor' || m.role === 'admin')))).map(named) }))
+    .map(group => ({ ...group, items: group.items.filter(item => (item.superOnly ? isSuper : (item.path === '/loans' ? canUseLoans(account) : hasResource(pages, routeResource(item.path))))).map(named) }))
     .filter(group => group.items.length > 0);
   const settingsGroups = book ? visibleGroups(book.role || roleFor(account, book.id), isSuper) : [];
   const groups = isSuper ? withAdminItem(allowedGroups, settingsGroups) : allowedGroups;

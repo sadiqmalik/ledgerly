@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { decideRoute, hasResource, forBook } from './auth/resources.mjs';
+import { decideRoute, hasResource, forBook, canUseLoans } from './auth/resources.mjs';
 import dataAPI from './services/dataAPI';
 import AppShell from './layout/AppShell';
 import Dashboard from './components/Dashboard';
@@ -66,7 +66,7 @@ const isLoansRoute = route => route === '/loans' || route.startsWith('/loans/');
 // Loan registers do not depend on the selected ledger, so they render outside LedgerProvider.
 function LoansOrNothing({ route }) {
   const { account } = useAuth();
-  const allowed = hasResource(account, 'loans') && (account?.isSuperAdmin || (account?.loanMemberships || []).length > 0);
+  const allowed = canUseLoans(account);
   useEffect(() => {
     if (!allowed) window.location.replace('#/');
   }, [allowed]);
@@ -120,7 +120,7 @@ function App() {
   const ctx = useMemo(() => ({ books: books || [], book, reloadBooks, selectBook }), [books, book, reloadBooks, selectBook]);
 
   // Any route the account may not open (any page, with or without a ledger) goes to its first allowed page, normally home.
-  const guard = decideRoute(route, forBook(account, book?.id));
+  const guard = isLoansRoute(route) && canUseLoans(account) ? { allowed: true } : decideRoute(route, forBook(account, book?.id));
   useEffect(() => {
     if (account && !guard.allowed && guard.redirect) window.location.replace(`#${guard.redirect}`);
   }, [account, guard.allowed, guard.redirect]);
