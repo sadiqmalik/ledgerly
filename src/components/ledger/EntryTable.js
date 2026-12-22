@@ -45,6 +45,7 @@ export default function EntryTable({ rows, openings = [], openingCaption = '', o
   const projectLinks = can('projects');
   const base = book.baseCurrency;
   const refunded = useMemo(() => refundedIds(rows), [rows]);
+  const hasBalance = rows.some(r => r.balance !== undefined);
   const canOpen = () => Boolean(onSelect); // everyone can open an entry; the dialog shows a read-only view when it cannot be edited
   const open = e => { if (canOpen(e)) onSelect(e); };
   const keyOpen = (ev, e) => { if (canOpen(e) && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); onSelect(e); } };
@@ -66,6 +67,11 @@ export default function EntryTable({ rows, openings = [], openingCaption = '', o
             </div>
           ))}
         </div>
+      </div>
+    )}
+    {hasBalance && (
+      <div className="mb-1 hidden items-center justify-end gap-3 px-3 text-xs uppercase tracking-wide text-muted-foreground sm:flex" aria-hidden="true">
+        <span className="w-32 text-right">Amount</span><span className="w-32 text-right">Balance</span>
       </div>
     )}
     {!!rows.length && <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card" style={{ listStyle: 'none' }}>
@@ -92,10 +98,20 @@ export default function EntryTable({ rows, openings = [], openingCaption = '', o
               <DocCount count={e.docCount} />
             </div>
           </div>
-          <div className="shrink-0 text-right">
+          <div className={`shrink-0 text-right ${hasBalance ? 'sm:w-32' : ''}`}>
             <Amount minor={e.amount} currency={e.currency || base} tone={e.direction} className="font-semibold" />
             <div className="text-xs text-muted-foreground"><QuantityPriceText entry={e} currency={e.currency || base} /></div>
+            {e.balance !== undefined && (
+              <div className="text-xs text-muted-foreground sm:hidden" title={`${e.fundName} balance after this entry, in ${e.currency || base}`}>
+                Balance <Amount minor={e.balance} currency={e.currency || base} tone={e.balance < 0 ? 'dr' : undefined} className="font-medium" />
+              </div>
+            )}
           </div>
+          {hasBalance && (
+            <div className="hidden w-32 shrink-0 text-right sm:block" title={`${e.fundName} balance after this entry, in ${e.currency || base}`}>
+              {e.balance !== undefined && <Amount minor={e.balance} currency={e.currency || base} tone={e.balance < 0 ? 'dr' : undefined} className="font-medium" />}
+            </div>
+          )}
         </li>
       ))}
     </ul>}

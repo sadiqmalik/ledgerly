@@ -17,7 +17,7 @@ import useCalculatorEnabled from '../../hooks/useCalculator';
 import CalculatorDialog from './CalculatorDialog';
 import IconButton from '../common/IconButton';
 import PrintButton, { money } from '../common/PrintButton';
-import { ENTRY_COLUMNS, entryRows } from '../common/printRows';
+import { entryColumns, entryRows } from '../common/printRows';
 
 const PAGE_SIZE = 100;
 
@@ -133,7 +133,7 @@ export default function LedgerScreen() {
               { label: 'Counted', lines: [{ label: 'Debit', value: money(dr, base) }, { label: 'Credit', value: money(cr, base) }, { label: 'Net', value: money(cr - dr, base), strong: true }] },
               ex.length > 0 && { label: 'Excluded', lines: [{ label: 'Entries', value: String(ex.length) }] }
             ].filter(Boolean),
-            sections: [{ title: 'Entries', columns: ENTRY_COLUMNS, rows: entryRows(all, base), footer: { what: 'Total counted', dr: money(dr, base), cr: money(cr, base) } }]
+            sections: [{ title: 'Entries', columns: entryColumns(all), rows: entryRows(all, base), footer: { what: 'Total counted', dr: money(dr, base), cr: money(cr, base) } }]
           };
         }} />
         {calcOn && <IconButton size="lg" icon="calc" label="Calculator" onClick={() => setCalcOpen(true)} />}

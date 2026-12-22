@@ -248,12 +248,32 @@ const createLedgerRepo = db => {
         t.closingNote = closingNote;
         for (const x of Object.values(totalsByCurrency)) x.closingNote = closingNote;
       }
+      const mapped = rows.results.map(mapEntry);
+      await this.addFundBalances(bookId, mapped, f);
       return {
-        rows: rows.results.map(mapEntry),
+        rows: mapped,
         totals: t, totalsByCurrency,
         ...(f.opening ? { openings } : {}),
         page: f.page, pageSize: f.pageSize, count: cnt.results[0].n
       };
+    },
+
+    // The fund's balance right after each listed entry, like a bank statement: a running total over the fund's whole
+    // history in date order (so filters and paging never change it), using the same rule as the fund balance
+    // (counted entries only, pending ones included). Currencies are never added together: the running total is per
+    // fund and entry currency, shown in that entry's currency. Only for the date sorts, where it reads as a statement.
+    async addFundBalances(bookId, rows, f) {
+      if (!rows.length || (f.sort && !['date_desc', 'date_asc'].includes(f.sort))) return;
+      const fundIds = [...new Set(rows.map(r => r.fundId))];
+      const newest = rows.reduce((m, r) => (r.date > m ? r.date : m), '');
+      const res = await all(
+        `SELECT id, bal FROM (
+           SELECT e.id, e.date, SUM(CASE WHEN ${counted('e.')} THEN (CASE WHEN e.direction = 'cr' THEN e.amount ELSE -e.amount END) ELSE 0 END)
+             OVER (PARTITION BY e.fund_id, e.currency ORDER BY e.date, e.created_at, e.id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS bal
+           FROM entries e WHERE e.book_id = ? AND e.deleted_at IS NULL AND e.date <= ? AND e.fund_id IN (${fundIds.map(() => '?').join(',')}))
+         WHERE date >= ?`, bookId, newest, ...fundIds, rows.reduce((m, r) => (r.date < m ? r.date : m), newest));
+      const byId = new Map(res.map(r => [r.id, r.bal]));
+      for (const r of rows) if (byId.has(r.id)) r.balance = byId.get(r.id);
     },
 
     // Per fund and direction sums as pseudo-entries the domain can add up.

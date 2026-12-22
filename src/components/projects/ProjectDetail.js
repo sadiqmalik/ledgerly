@@ -23,7 +23,7 @@ import Summary, { Row } from './Summary';
 import ProjectForm from './ProjectForm';
 import EntryForm from './EntryForm';
 import PrintButton, { money } from '../common/PrintButton';
-import { ENTRY_COLUMNS, entryRows } from '../common/printRows';
+import { entryColumns, entryRows } from '../common/printRows';
 import { kindBadge, closedBadge, excludedBadge, dateRange, BudgetBar, labelOf } from './shared';
 import Select from '../common/Select';
 import IconButton from '../common/IconButton';
@@ -240,7 +240,7 @@ export default function ProjectDetail({ id }) {
                   })),
                   footer: { name: 'Total', share: '', out: money(catRows.reduce((a, c) => a + c.out, 0), C), in: money(catRows.reduce((a, c) => a + c.in, 0), C), net: money(catRows.reduce((a, c) => a + c.out - c.in, 0), C), exOut: money(catRows.reduce((a, c) => a + c.exOut, 0), C), exIn: money(catRows.reduce((a, c) => a + c.exIn, 0), C) }
                 },
-                { title: 'Entries', columns: ENTRY_COLUMNS, rows: entryRows(filtered, book.baseCurrency), footer: { what: 'Total', dr: money(lt.out, C), cr: money(lt.in, C) } }
+                { title: 'Entries', columns: entryColumns(filtered), rows: entryRows(filtered, book.baseCurrency), footer: { what: 'Total', dr: money(lt.out, C), cr: money(lt.in, C) } }
               ].filter(Boolean)
             };
           }} />

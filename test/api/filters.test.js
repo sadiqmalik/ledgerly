@@ -48,6 +48,17 @@ describe('entries filters and carry-forward openings', () => {
     assert.equal((await ok('')).rows[0].date, '2026-02-10');
     assert.deepEqual([(await ok('')).rows.filter(r => r.fundId === 'memo').length, (await ok('kind=memo')).rows.filter(r => r.fundId === 'memo').length], [0, 2]);
   });
+  it('shows the fund balance after each entry, over the fund\'s whole history, whatever the filters', async () => {
+    const bal = async params => Object.fromEntries((await ok(params)).rows.filter(r => r.fundId === 'checking').map(r => [r.date + r.direction, r.balance]));
+    // Full history: 10000, -3000, (excluded 999 does not count), -1000, +2000, -200.
+    assert.deepEqual(await bal('year=2025'), { '2025-02-01dr': 6000, '2025-12-31cr': 8000 });
+    assert.deepEqual(await bal('fund=checking&year=2026'), { '2026-01-10dr': 7800 });
+    assert.deepEqual(await bal('fund=checking&year=2024&sort=date_asc'), { '2024-03-01cr': 10000, '2024-06-01dr': 7000, '2024-10-01cr': 7000 });
+    // The pending entry still counts, as in the fund balance.
+    assert.equal((await ok('fund=special&year=2025')).rows[0].balance, 4500);
+    // Not shown when sorted by amount.
+    assert.equal((await ok('year=2025&sort=amount_desc')).rows[0].balance, undefined);
+  });
   it('lists a memo-fund project\'s entries when that project is selected', async () => {
     await ctx.d1.batch([
       ctx.d1.prepare("INSERT INTO projects (id, book_id, name, kind, fund_id, status) VALUES ('pm', ?, 'Memo project', 'medical', 'memo', 'open')").bind(BOOK),
