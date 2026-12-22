@@ -425,7 +425,9 @@ describe('ledger data API', () => {
       assert.equal(s.funds.find(f => f.id === 'checking').balance, 0);
       const detail = (await ctx.api.get(`${U}/projects/${projectId}`)).body;
       assert.equal(detail.totals.spent, 0);
-      assert.equal(detail.totals.paid, 0);
+      // Paid out and Received are separate: the refund is a credit, so it adds to Received and leaves Paid out as it was.
+      assert.equal(detail.totals.paid, 3190);
+      assert.equal(detail.totals.received, 3190);
       const edited = await editor.put(`${U}/entries/${r.id}`).send({ date: '2026-02-01', comment: 'edited' });
       assert.equal(edited.status, 200);
       assert.equal(edited.body.date, '2026-02-01');

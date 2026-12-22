@@ -27,8 +27,8 @@ describe('books and members', () => {
     assert.equal(res.body.baseCurrency, 'USD');
     assert.equal(res.body.role, 'admin');
     assert.ok(res.body.createdAt);
-    assert.equal(DEFAULT_CATEGORIES.length, 6);
-    assert.equal(await count('categories', 'acme-trading-co'), 6);
+    assert.ok(DEFAULT_CATEGORIES.length > 0);
+    assert.equal(await count('categories', 'acme-trading-co'), DEFAULT_CATEGORIES.length); // the public copy seeds a longer list
     const funds = await ctx.api.get('/api/books/acme-trading-co/funds');
     assert.deepEqual(funds.body.map(f => [f.name, f.kind, f.currency]), [['General', 'general', 'USD']]);
     const holders = await ctx.api.get('/api/books/acme-trading-co/holders');
